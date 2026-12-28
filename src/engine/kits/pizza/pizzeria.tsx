@@ -341,6 +341,8 @@ function buildTree(b: Build, p: V3) {
 const SKY_T = () => (typeof document === 'undefined' ? null : paintSky());
 
 export type PizzaFx = {
+  /** Prop label language ('hi' default for 03_pizza; 'en' for English shorts) */
+  lang?: 'hi' | 'en';
   /** Number of stacked pizza boxes on the outdoor Tony's Pizza display stool (0..10) */
   streetBoxes?: number;
   /** Floating "$75" badge above the outdoor pizza boxes (0..1) */
@@ -532,12 +534,13 @@ export const PizzaProps: React.FC<{fx: PizzaFx; f: number}> = ({fx, f}) => {
   const wbMode = fx.wallBoard ?? 'none';
   const mWallBoard = useMemo(() => (typeof document === 'undefined' || wbMode === 'none' ? null : lookToon({map: wallBoardTex(wbMode)})), [wbMode]);
 
-  const mBub1 = useMemo(() => (typeof document === 'undefined' ? null : lookToon({map: bubbleTex('PIZZA THANDA HAI!', 'ANGRY CALLER #1')})), []);
-  const mBub2 = useMemo(() => (typeof document === 'undefined' ? null : lookToon({map: bubbleTex('DELIVERY LATE KYUN?!', 'ANGRY CALLER #2')})), []);
+  const en = fx.lang === 'en';
+  const mBub1 = useMemo(() => (typeof document === 'undefined' ? null : lookToon({map: bubbleTex(en ? 'MY PIZZA IS COLD!' : 'PIZZA THANDA HAI!', 'ANGRY CALLER #1')})), [en]);
+  const mBub2 = useMemo(() => (typeof document === 'undefined' ? null : lookToon({map: bubbleTex(en ? 'DELIVERY SO LATE?!' : 'DELIVERY LATE KYUN?!', 'ANGRY CALLER #2')})), [en]);
   const mCard24 = useMemo(() => (typeof document === 'undefined' ? null : lookToon({map: cardPayTex('COMPANY CARD', '$24 PAID', '#c8281c')})), []);
   const mCash240 = useMemo(() => (typeof document === 'undefined' ? null : lookToon({map: cardPayTex('DRIVER PAYS', '$240 CASH', '#247a44')})), []);
   const mProfitSign = useMemo(() => (typeof document === 'undefined' ? null : lookToon({map: wallBoardTex('profit')})), []);
-  const mHookBadge = useMemo(() => (typeof document === 'undefined' ? null : lookToon({map: cardPayTex('HAR ORDER PAR', '+$75 FREE', '#247a44')})), []);
+  const mHookBadge = useMemo(() => (typeof document === 'undefined' ? null : lookToon({map: cardPayTex(en ? 'EVERY ORDER' : 'HAR ORDER PAR', '+$75 FREE', '#247a44')})), [en]);
 
   const shake = fx.phoneShake ?? 0;
   const rx = shake > 0 ? Math.sin(f * 2.2) * 0.14 * shake : 0;
