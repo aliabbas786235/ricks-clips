@@ -1,0 +1,8 @@
+# Core audio/video/sheet tooling (used locally and on GitHub Actions)
+numpy>=1.26
+scipy>=1.11
+Pillow>=10.0
+
+# Optional local voice transcription (install locally; not needed on GitHub Actions render runners)
+# faster-whisper>=1.1.0
+# sherpa-onnx>=1.10.0

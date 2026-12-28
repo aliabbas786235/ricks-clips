@@ -1,0 +1,6 @@
+node_modules/
+out/
+bundle_*/
+*.log
+.DS_Store
+# NOTE: public/<id>/voice.wav MUST be committed — the GitHub runner needs it to render.

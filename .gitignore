@@ -1,0 +1,19 @@
+node_modules/
+out/
+dist/
+bundle_*/
+*.log
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.onnx
+*.tar.bz2
+sherpa-onnx-*/
+
+# Keep local reference/download bundle (contains 80 MB Demo Video.mp4) out of Git
+folder/
+
+# NOTE: public/sfx/*.wav and public/<id>/voice.wav MUST be committed — the GitHub runner needs them to render.

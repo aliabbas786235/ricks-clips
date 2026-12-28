@@ -1,0 +1,185 @@
+# Ricks Clips — final render on GitHub Actions (never on Ali's laptop).
+# This file MUST live at the repository root: .github/workflows/render.yml
+# It works whether the studio code is at the repo root (package.json here)
+# or in a code/ subfolder (code/package.json) — it detects which one.
+# Full guide: references/11_GITHUB_RENDER.md
+name: Render Ricks Clips video
+
+on:
+  workflow_dispatch:
+    inputs:
+      video:
+        description: "Video folder in src/videos (e.g. 03_my_story)"
+        required: true
+        type: string
+      look:
+        description: "Light tier"
+        required: true
+        default: lite
+        type: choice
+        options: [lite, full]
+      size:
+        description: "final = 1080x1920, preview = 540x960 (fast check)"
+        required: true
+        default: final
+        type: choice
+        options: [final, preview]
+      flash_times:
+        description: "Intentional white-flash seconds, comma separated (optional, e.g. 3.2,7.9)"
+        required: false
+        type: string
+
+# One render at a time; a queued render waits instead of cancelling the running one.
+concurrency:
+  group: ricks-clips-render
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    # Software WebGL at concurrency=1 is slow but flicker-free (see 10_STABILITY.md).
+    # A 60-90 s final can take roughly 1-2 hours on the runner. 350 = just under GitHub's 6 h job cap.
+    timeout-minutes: 350
+    env:
+      VIDEO: ${{ inputs.video }}
+      REMOTION_LOOK: ${{ inputs.look }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find the studio code folder
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f code/package.json ]; then CODE_DIR=code
+          elif [ -f package.json ]; then CODE_DIR=.
+          else echo "::error::package.json not found at repo root or in code/ — push the whole skill folder, or the code/ folder as the repo root."; exit 1; fi
+          echo "CODE_DIR=$CODE_DIR" >> "$GITHUB_ENV"
+          echo "Studio code folder: $CODE_DIR"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: "**/package-lock.json"
+
+      - name: Install ffmpeg + Python tools (final_check / mix_sfx / contact sheets)
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg python3-numpy python3-pil > /dev/null
+          ffmpeg -version | head -1
+
+      - name: Install Node dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$CODE_DIR"
+          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+
+      - name: Validate video + read voice path
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$CODE_DIR"
+          case "$VIDEO" in *[!A-Za-z0-9_-]*|"") echo "::error::Bad video name: $VIDEO"; exit 1;; esac
+          [ -d "src/videos/$VIDEO" ] || { echo "::error::src/videos/$VIDEO does not exist. Folders:"; ls src/videos; exit 1; }
+          VOICE=$(grep -o "voice: '[^']*'" "src/videos/$VIDEO/set.tsx" | head -1 | sed "s/voice: '//;s/'//" || true)
+          if [ -n "$VOICE" ]; then
+            [ -f "public/$VOICE" ] || { echo "::error::Voice file public/$VOICE is missing — commit it (public/<id>/voice.wav) before rendering."; exit 1; }
+            echo "Voice: public/$VOICE"
+          else
+            echo "::warning::AUDIO.voice is null in set.tsx — rendering without voice; SFX mix + final_check will be skipped."
+          fi
+          echo "VOICE=$VOICE" >> "$GITHUB_ENV"
+          mkdir -p out
+
+      - name: Gates (logic / framing / stability / captions / SFX) — no render if a hard gate fails
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$CODE_DIR"
+          npx tsx --tsconfig "src/videos/$VIDEO/tsconfig.json" src/engine/check/gates.ts
+
+      - name: Render on the GitHub runner (1080x1920 final / 540x960 preview, 30 fps)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$CODE_DIR"
+          if [ "${{ inputs.size }}" = "preview" ]; then COMP=Preview; else COMP=Video; fi
+          CHROME=""
+          if [ -x /usr/bin/google-chrome ]; then CHROME=/usr/bin/google-chrome;
+          elif command -v google-chrome >/dev/null; then CHROME=$(command -v google-chrome);
+          else npx remotion browser ensure; fi
+          echo "Composition=$COMP look=$REMOTION_LOOK chrome=${CHROME:-remotion-managed}"
+          # concurrency=1 + swangle: software WebGL flickers/tile-glitches at concurrency=2 (10_STABILITY.md).
+          npx remotion render src/index.ts "$COMP" out/raw.mp4 \
+            --codec h264 --crf 16 --pixel-format yuv420p \
+            --concurrency=1 --gl=swangle --timeout=600000 \
+            ${CHROME:+--browser-executable="$CHROME"}
+
+      - name: Mix SFX at exactly 30% of the voice and mux (voice samples untouched)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$CODE_DIR"
+          FINAL="out/${VIDEO}_${REMOTION_LOOK}_${{ inputs.size }}.mp4"
+          echo "FINAL=$FINAL" >> "$GITHUB_ENV"
+          if [ -n "$VOICE" ]; then
+            npx tsx --tsconfig "src/videos/$VIDEO/tsconfig.json" src/engine/tools/sfx_dump.ts out/sfx.json
+            DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "public/$VOICE")
+            DUR=$(python3 -c "print(float('$DUR') + 0.05)")
+            python3 src/engine/tools/mix_sfx.py "public/$VOICE" out/sfx.json public/sfx out/mix.wav 0.30 "$DUR"
+            ffmpeg -v error -y -i out/raw.mp4 -i out/mix.wav -map 0:v -map 1:a \
+              -c:v copy -c:a aac -b:a 320k -movflags +faststart "$FINAL"
+          else
+            cp out/raw.mp4 "$FINAL"
+          fi
+          ls -lh out/
+
+      - name: Final check (sync / flicker / shimmer / stutter / black / loudness) + -14 LUFS master
+        id: finalcheck
+        if: env.VOICE != ''
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$CODE_DIR"
+          FLASH="${{ inputs.flash_times }}"
+          MASTER="out/${VIDEO}_${REMOTION_LOOK}_${{ inputs.size }}_master.mp4"
+          if [ -n "$FLASH" ]; then
+            python3 src/engine/tools/final_check.py "$FINAL" "public/$VOICE" --flash "$FLASH" --master "$MASTER"
+          else
+            python3 src/engine/tools/final_check.py "$FINAL" "public/$VOICE" --master "$MASTER"
+          fi
+
+      - name: Contact sheets of the whole video (watch every ~0.5 s)
+        if: always()
+        shell: bash
+        run: |
+          cd "$CODE_DIR" || exit 0
+          if [ -n "${FINAL:-}" ] && [ -f "$FINAL" ]; then
+            python3 src/engine/tools/sheet.py "$FINAL" out/sheets 0.5 || echo "::warning::contact sheets failed"
+          fi
+
+      - name: Upload the finished video (Actions tab -> this run -> Artifacts)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.video }}-${{ inputs.look }}-${{ inputs.size }}-run${{ github.run_number }}
+          path: |
+            ${{ env.CODE_DIR }}/out/*.mp4
+            ${{ env.CODE_DIR }}/out/sheets/
+            ${{ env.CODE_DIR }}/out/sfx.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Fail the run if final_check failed (video is still in Artifacts for inspection)
+        if: steps.finalcheck.outcome == 'failure'
+        shell: bash
+        run: |
+          echo "::error::final_check FAILED — do not publish yet. Read the log above, fix, push, and run this workflow again."
+          exit 1
