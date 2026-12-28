@@ -1,15 +1,14 @@
-# Ricks Clips — final render on GitHub Actions (never on Ali's laptop).
-# This file MUST live at the repository root: .github/workflows/render.yml
-# It works whether the studio code is at the repo root (package.json here)
-# or in a code/ subfolder (code/package.json) — it detects which one.
-# Full guide: references/11_GITHUB_RENDER.md
+# Ricks Clips — Parallel 10-runner render on GitHub Actions (never on Ali's laptop).
+# Zero quality reduction: 1080x1920 final (or 540x960 preview), 30 fps, h264 crf 16,
+# flicker-free --concurrency=1 --gl=swangle per runner, untouched voice + 30% SFX,
+# final_check.py + -14 LUFS master + 0.5 s contact sheets.
 name: Render Ricks Clips video
 
 on:
   workflow_dispatch:
     inputs:
       video:
-        description: "Video folder in src/videos (e.g. 03_my_story)"
+        description: "Video folder in src/videos (e.g. 03_pizza, 03_pizza_en)"
         required: true
         type: string
       look:
@@ -24,39 +23,46 @@ on:
         default: final
         type: choice
         options: [final, preview]
+      shards:
+        description: "Parallel GitHub runners (10 = ~30-40 min for Full HD 1080x1920)"
+        required: true
+        default: "10"
+        type: choice
+        options: ["1", "4", "8", "10", "12"]
       flash_times:
         description: "Intentional white-flash seconds, comma separated (optional, e.g. 3.2,7.9)"
         required: false
         type: string
 
-# One render at a time; a queued render waits instead of cancelling the running one.
 concurrency:
-  group: ricks-clips-render
+  group: ricks-clips-render-${{ inputs.video }}-${{ inputs.size }}
   cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  render:
+  plan:
+    name: Gates, Plan & Bundle
     runs-on: ubuntu-latest
-    # Software WebGL at concurrency=1 is slow but flicker-free (see 10_STABILITY.md).
-    # A 60-90 s final can take roughly 1-2 hours on the runner. 350 = just under GitHub's 6 h job cap.
-    timeout-minutes: 350
-    env:
-      VIDEO: ${{ inputs.video }}
-      REMOTION_LOOK: ${{ inputs.look }}
+    outputs:
+      code_dir: ${{ steps.locate.outputs.code_dir }}
+      total_frames: ${{ steps.meta.outputs.total_frames }}
+      voice: ${{ steps.meta.outputs.voice }}
+      flashes: ${{ steps.meta.outputs.flashes }}
+      matrix: ${{ steps.meta.outputs.matrix }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Find the studio code folder
+        id: locate
         shell: bash
         run: |
           set -euo pipefail
           if [ -f code/package.json ]; then CODE_DIR=code
           elif [ -f package.json ]; then CODE_DIR=.
-          else echo "::error::package.json not found at repo root or in code/ — push the whole skill folder, or the code/ folder as the repo root."; exit 1; fi
-          echo "CODE_DIR=$CODE_DIR" >> "$GITHUB_ENV"
+          else echo "::error::package.json not found at repo root or in code/."; exit 1; fi
+          echo "code_dir=$CODE_DIR" >> "$GITHUB_OUTPUT"
           echo "Studio code folder: $CODE_DIR"
 
       - uses: actions/setup-node@v4
@@ -65,7 +71,163 @@ jobs:
           cache: npm
           cache-dependency-path: "**/package-lock.json"
 
-      - name: Install ffmpeg + Python tools (final_check / mix_sfx / contact sheets)
+      - name: Install Node dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "${{ steps.locate.outputs.code_dir }}"
+          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+
+      - name: Validate video folder
+        shell: bash
+        env:
+          VIDEO: ${{ inputs.video }}
+        run: |
+          set -euo pipefail
+          cd "${{ steps.locate.outputs.code_dir }}"
+          case "$VIDEO" in *[!A-Za-z0-9_-]*|"") echo "::error::Bad video name: $VIDEO"; exit 1;; esac
+          [ -d "src/videos/$VIDEO" ] || { echo "::error::src/videos/$VIDEO does not exist."; ls src/videos; exit 1; }
+
+      - name: Gates (logic / framing / stability / captions / SFX) — no render if a hard gate fails
+        shell: bash
+        env:
+          VIDEO: ${{ inputs.video }}
+        run: |
+          set -euo pipefail
+          cd "${{ steps.locate.outputs.code_dir }}"
+          npx tsx --tsconfig "src/videos/$VIDEO/tsconfig.json" src/engine/check/gates.ts
+
+      - name: Extract story metadata & compute parallel shard matrix
+        id: meta
+        shell: bash
+        env:
+          VIDEO: ${{ inputs.video }}
+          SHARDS_IN: ${{ inputs.shards }}
+        run: |
+          set -euo pipefail
+          cd "${{ steps.locate.outputs.code_dir }}"
+          mkdir -p out
+          npx tsx --tsconfig "src/videos/$VIDEO/tsconfig.json" src/engine/tools/ci_meta.ts out/meta.json
+          cat out/meta.json
+          python3 - out/meta.json "$SHARDS_IN" >> "$GITHUB_OUTPUT" <<'PY'
+          import json, os, sys
+          meta = json.load(open(sys.argv[1], encoding="utf-8"))
+          req = max(1, int(sys.argv[2]))
+          total = int(meta["totalFrames"])
+          voice = meta.get("voice") or ""
+          if voice and not os.path.isfile(os.path.join("public", voice)):
+              print(f"::error::Voice file public/{voice} is missing — commit it before rendering.", file=sys.stderr)
+              sys.exit(1)
+          shards = min(req, max(1, total // 15))
+          items = []
+          for i in range(shards):
+              s = (i * total) // shards
+              e = ((i + 1) * total) // shards - 1
+              if s <= e:
+                  items.append({"shard": i, "start": s, "end": e})
+          flashes = ",".join(str(x) for x in meta.get("flashes", []))
+          print(f"total_frames={total}")
+          print(f"voice={voice}")
+          print(f"flashes={flashes}")
+          print(f"matrix={json.dumps({'include': items})}")
+          PY
+
+      - name: Bundle Remotion composition once
+        shell: bash
+        env:
+          VIDEO: ${{ inputs.video }}
+          REMOTION_LOOK: ${{ inputs.look }}
+        run: |
+          set -euo pipefail
+          cd "${{ steps.locate.outputs.code_dir }}"
+          npx remotion bundle src/index.ts --out-dir dist/bundle
+
+      - name: Upload Remotion bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: bundle-${{ github.run_id }}
+          path: ${{ steps.locate.outputs.code_dir }}/dist/bundle
+          retention-days: 1
+
+  render:
+    name: Shard ${{ matrix.shard }} (${{ matrix.start }}-${{ matrix.end }})
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: true
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: "**/package-lock.json"
+
+      - name: Install Node dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "${{ needs.plan.outputs.code_dir }}"
+          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+
+      - name: Download Remotion bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: bundle-${{ github.run_id }}
+          path: ${{ needs.plan.outputs.code_dir }}/dist/bundle
+
+      - name: Ensure Chrome browser is ready
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "${{ needs.plan.outputs.code_dir }}"
+          if [ -x /usr/bin/google-chrome ]; then
+            /usr/bin/google-chrome --version
+          elif command -v google-chrome >/dev/null; then
+            google-chrome --version
+          else
+            npx remotion browser ensure
+          fi
+
+      - name: Render JPEG shard (--concurrency=1 --gl=swangle, 100% quality)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "${{ needs.plan.outputs.code_dir }}"
+          if [ "${{ inputs.size }}" = "preview" ]; then COMP=Preview; else COMP=Video; fi
+          python3 src/engine/tools/ci_render.py \
+            dist/bundle "$COMP" "out/shard_${{ matrix.shard }}" \
+            "${{ matrix.start }}" "${{ matrix.end }}" --chunk 65
+
+      - name: Upload shard frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}-${{ github.run_id }}
+          path: ${{ needs.plan.outputs.code_dir }}/out/shard_${{ matrix.shard }}
+          retention-days: 1
+
+  assemble:
+    name: Mix 30% SFX, Assemble MP4 & Final Check
+    needs: [plan, render]
+    runs-on: ubuntu-latest
+    env:
+      VIDEO: ${{ inputs.video }}
+      REMOTION_LOOK: ${{ inputs.look }}
+      VOICE: ${{ needs.plan.outputs.voice }}
+      TOTAL_FRAMES: ${{ needs.plan.outputs.total_frames }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: "**/package-lock.json"
+
+      - name: Install ffmpeg + Python tools
         shell: bash
         run: |
           set -euo pipefail
@@ -77,68 +239,44 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cd "$CODE_DIR"
+          cd "${{ needs.plan.outputs.code_dir }}"
           if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
 
-      - name: Validate video + read voice path
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$CODE_DIR"
-          case "$VIDEO" in *[!A-Za-z0-9_-]*|"") echo "::error::Bad video name: $VIDEO"; exit 1;; esac
-          [ -d "src/videos/$VIDEO" ] || { echo "::error::src/videos/$VIDEO does not exist. Folders:"; ls src/videos; exit 1; }
-          VOICE=$(grep -o "voice: '[^']*'" "src/videos/$VIDEO/set.tsx" | head -1 | sed "s/voice: '//;s/'//" || true)
-          if [ -n "$VOICE" ]; then
-            [ -f "public/$VOICE" ] || { echo "::error::Voice file public/$VOICE is missing — commit it (public/<id>/voice.wav) before rendering."; exit 1; }
-            echo "Voice: public/$VOICE"
-          else
-            echo "::warning::AUDIO.voice is null in set.tsx — rendering without voice; SFX mix + final_check will be skipped."
-          fi
-          echo "VOICE=$VOICE" >> "$GITHUB_ENV"
-          mkdir -p out
+      - name: Download all rendered frame shards
+        uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*-${{ github.run_id }}
+          path: ${{ needs.plan.outputs.code_dir }}/out/all_shards
 
-      - name: Gates (logic / framing / stability / captions / SFX) — no render if a hard gate fails
+      - name: Merge shards into one frame sequence
         shell: bash
         run: |
           set -euo pipefail
-          cd "$CODE_DIR"
-          npx tsx --tsconfig "src/videos/$VIDEO/tsconfig.json" src/engine/check/gates.ts
+          cd "${{ needs.plan.outputs.code_dir }}"
+          mkdir -p out/frames
+          find out/all_shards -type f -name 'element-*.jpeg' -exec mv -t out/frames {} +
+          COUNT=$(ls -1 out/frames/element-*.jpeg | wc -l)
+          echo "Collected $COUNT / $TOTAL_FRAMES frames"
+          [ "$COUNT" -eq "$TOTAL_FRAMES" ] || { echo "::error::Frame count mismatch: $COUNT != $TOTAL_FRAMES"; exit 1; }
 
-      - name: Render on the GitHub runner (1080x1920 final / 540x960 preview, 30 fps)
+      - name: Mix SFX at 30% of untouched voice & assemble MP4 (h264 crf 16)
         shell: bash
         run: |
           set -euo pipefail
-          cd "$CODE_DIR"
-          if [ "${{ inputs.size }}" = "preview" ]; then COMP=Preview; else COMP=Video; fi
-          CHROME=""
-          if [ -x /usr/bin/google-chrome ]; then CHROME=/usr/bin/google-chrome;
-          elif command -v google-chrome >/dev/null; then CHROME=$(command -v google-chrome);
-          else npx remotion browser ensure; fi
-          echo "Composition=$COMP look=$REMOTION_LOOK chrome=${CHROME:-remotion-managed}"
-          # concurrency=1 + swangle: software WebGL flickers/tile-glitches at concurrency=2 (10_STABILITY.md).
-          npx remotion render src/index.ts "$COMP" out/raw.mp4 \
-            --codec h264 --crf 16 --pixel-format yuv420p \
-            --concurrency=1 --gl=swangle --timeout=600000 \
-            ${CHROME:+--browser-executable="$CHROME"}
-
-      - name: Mix SFX at exactly 30% of the voice and mux (voice samples untouched)
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$CODE_DIR"
+          cd "${{ needs.plan.outputs.code_dir }}"
           FINAL="out/${VIDEO}_${REMOTION_LOOK}_${{ inputs.size }}.mp4"
           echo "FINAL=$FINAL" >> "$GITHUB_ENV"
+          npx tsx --tsconfig "src/videos/$VIDEO/tsconfig.json" src/engine/tools/sfx_dump.ts out/sfx.json
           if [ -n "$VOICE" ]; then
-            npx tsx --tsconfig "src/videos/$VIDEO/tsconfig.json" src/engine/tools/sfx_dump.ts out/sfx.json
             DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "public/$VOICE")
             DUR=$(python3 -c "print(float('$DUR') + 0.05)")
             python3 src/engine/tools/mix_sfx.py "public/$VOICE" out/sfx.json public/sfx out/mix.wav 0.30 "$DUR"
-            ffmpeg -v error -y -i out/raw.mp4 -i out/mix.wav -map 0:v -map 1:a \
-              -c:v copy -c:a aac -b:a 320k -movflags +faststart "$FINAL"
           else
-            cp out/raw.mp4 "$FINAL"
+            DUR=$(python3 -c "print(int('$TOTAL_FRAMES') / 30.0 + 0.05)")
+            ffmpeg -v error -y -f lavfi -i anullsrc=r=48000:cl=stereo -t "$DUR" -c:a pcm_f32le out/mix.wav
           fi
-          ls -lh out/
+          python3 src/engine/tools/assemble.py out/frames out/mix.wav "$FINAL" "$TOTAL_FRAMES"
+          ls -lh out/*.mp4
 
       - name: Final check (sync / flicker / shimmer / stutter / black / loudness) + -14 LUFS master
         id: finalcheck
@@ -147,8 +285,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cd "$CODE_DIR"
+          cd "${{ needs.plan.outputs.code_dir }}"
           FLASH="${{ inputs.flash_times }}"
+          if [ -z "$FLASH" ]; then FLASH="${{ needs.plan.outputs.flashes }}"; fi
           MASTER="out/${VIDEO}_${REMOTION_LOOK}_${{ inputs.size }}_master.mp4"
           if [ -n "$FLASH" ]; then
             python3 src/engine/tools/final_check.py "$FINAL" "public/$VOICE" --flash "$FLASH" --master "$MASTER"
@@ -156,11 +295,11 @@ jobs:
             python3 src/engine/tools/final_check.py "$FINAL" "public/$VOICE" --master "$MASTER"
           fi
 
-      - name: Contact sheets of the whole video (watch every ~0.5 s)
+      - name: Contact sheets of the whole video (every 0.5 s)
         if: always()
         shell: bash
         run: |
-          cd "$CODE_DIR" || exit 0
+          cd "${{ needs.plan.outputs.code_dir }}" || exit 0
           if [ -n "${FINAL:-}" ] && [ -f "$FINAL" ]; then
             python3 src/engine/tools/sheet.py "$FINAL" out/sheets 0.5 || echo "::warning::contact sheets failed"
           fi
@@ -171,9 +310,9 @@ jobs:
         with:
           name: ${{ inputs.video }}-${{ inputs.look }}-${{ inputs.size }}-run${{ github.run_number }}
           path: |
-            ${{ env.CODE_DIR }}/out/*.mp4
-            ${{ env.CODE_DIR }}/out/sheets/
-            ${{ env.CODE_DIR }}/out/sfx.json
+            ${{ needs.plan.outputs.code_dir }}/out/*.mp4
+            ${{ needs.plan.outputs.code_dir }}/out/sheets/
+            ${{ needs.plan.outputs.code_dir }}/out/sfx.json
           if-no-files-found: warn
           retention-days: 14
 
