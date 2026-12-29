@@ -8,8 +8,14 @@ Reference implementation: `code/src/engine/check/` (check_logic.ts, check_framin
 
 ## Framing (hard gates)
 - Subject's face/head cut by the frame edge.
+- Subject's face/head hidden or overlapped by ANY banner, floating sign, HUD card, menu board, prop, or counter — whenever a banner/sign/prop is shown, offset the character cleanly to the side or place the graphic clearly above/beside them so their full face stays 100% visible.
 - Camera inside geometry (walls, cars, carts, under the floor) or < 0.5 m from a head in view.
 - Subject hidden for ≥ 5 frames, or a foreground person covering the subject.
+
+## Environment & Background Quality (mandatory pre-animation gate)
+- Every story's setting must have a complete, custom-designed 3D background tailored to the story (never bare walls or empty generic floors): authentic furniture (tables, chairs, desks, counters), props, lighting, and **readable wall details** (signs, menus, posters, chalkboards, wall text).
+- Background characters: include realistic background people (e.g. seated restaurant diners, street crowd) ONLY when the story scene naturally has people; never randomly add extra characters to solo, private, empty, or animal-only scenes.
+
 ## Framing (warnings)
 - Subject off-centre, too small/too big, feet cut, no headroom, face under the caption, signs unreadable.
 
