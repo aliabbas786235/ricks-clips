@@ -26,7 +26,8 @@ const LIMB = '#3a2a2c';                 // stick limbs (reference: dark sticks +
 const LIMB_INK = 0.0105;                // limb/hand/foot outline (was 9 mm)
 
 export type Who = 'goldman' | 'woman' | 'man' | 'grandma' | 'youngman' | 'youngwoman' | 'shopper' | 'shopper2' | 'kid' | 'magee' | 'preacher' | 'rancher' | 'cop'
-  | 'lalbihari' | 'chacha' | 'babu' | 'patni' | 'gramin1' | 'gramin2' | 'gramin3' | 'gramin4' | 'gramin5' | 'gramin6';
+  | 'lalbihari' | 'chacha' | 'babu' | 'patni' | 'gramin1' | 'gramin2' | 'gramin3' | 'gramin4' | 'gramin5' | 'gramin6'
+  | 'piko' | 'piko_apron' | 'piko_suit' | 'piko_kurta' | 'roko' | 'danny' | 'maya' | 'boss';
 export type View = 'front' | 'side' | 'back';
 type HairStyle = 'part' | 'bob' | 'bun' | 'slick' | 'kid' | 'wave';
 type HatKind = 'fedora' | 'cloche' | 'cap' | 'boater';
@@ -62,6 +63,15 @@ export const LOOKS: Record<Who, Look> = {
   gramin4: {skin: '#a06a46', hair: '#1e1612', hairStyle: 'slick', outfit: 'kurta', main: '#c8dca0', second: '#c8dca0', accent: '#3f6a4a', pants: '#efe8da', shoe: '#3a2620'},
   gramin5: {skin: '#b88660', hair: '#1e1612', hairStyle: 'bun', outfit: 'saree', main: '#f2992a', second: '#b2391f', accent: '#b2391f', scale: 0.93, shoe: '#5a3a22'},
   gramin6: {skin: '#9a6644', hair: '#3a3030', hairStyle: 'part', outfit: 'kurta', main: '#e8b0a0', second: '#e8b0a0', accent: '#8a3a5a', pants: '#efe8da', jacket: '#7a3b22', mustache: true, wide: 1.08, shoe: '#2a1d1a'},
+  // ---- Piko Clips recurring mascot & named cast (Piko keeps the EXACT same face/hair across every story outfit) ----
+  piko:       {skin: '#f4dcc6', hair: '#1e1612', hairStyle: 'part', outfit: 'vest', main: '#f2b234', second: '#f4ead6', accent: '#2f6f73', pants: '#35445c', shoe: '#2a1d1a'},
+  piko_apron: {skin: '#f4dcc6', hair: '#1e1612', hairStyle: 'part', outfit: 'vest', main: '#f2b234', second: '#f4ead6', accent: '#c8432a', pants: '#35445c', apron: true, shoe: '#2a1d1a'},
+  piko_suit:  {skin: '#f4dcc6', hair: '#1e1612', hairStyle: 'part', outfit: 'suit', main: '#2f4568', second: '#f4ead6', accent: '#f2b234', pants: '#25334d', shoe: '#2a1d1a'},
+  piko_kurta: {skin: '#f4dcc6', hair: '#1e1612', hairStyle: 'part', outfit: 'kurta', main: '#f5e4b8', second: '#f5e4b8', accent: '#d07a24', pants: '#efe8da', shoe: '#4a2e1e'},
+  roko:       {skin: '#dcae8c', hair: '#2a1f1a', hairStyle: 'part', outfit: 'suit', main: '#b84232', second: '#f4ead6', accent: '#f2b234', pants: '#3a3a48', mustache: true, wide: 1.08, shoe: '#2a1d1a'},
+  danny:      {skin: '#f0d2b6', hair: '#2a1f1a', hairStyle: 'slick', hat: 'cap', hatCol: '#2f6f73', hatBand: '#f2e3c0', outfit: 'vest', main: '#3f9a8c', second: '#f4ead6', accent: '#d0532f', pants: '#384a6b', shoe: '#3a2620'},
+  maya:       {skin: '#fbeadb', hair: '#2a1a16', hairStyle: 'wave', outfit: 'dress', main: '#d85c32', second: '#f4ead6', accent: '#2f6f73', dots: '#f6e3be', scale: 0.96, shoe: '#5a2d1c'},
+  boss:       {skin: '#f2d4b8', hair: '#2a2024', hairStyle: 'slick', outfit: 'suit', main: '#2b2f3c', second: '#f8f4ea', accent: '#c83424', pants: '#22242e', glasses: true, shoe: '#1a1618'},
 };
 
 // ---------- SHAPE language per character (see review_shape/SHAPE_GUIDE.md) ----------
@@ -93,6 +103,15 @@ export const SHAPES: Record<Who, Shape> = {   // FACES: all heads are balls now 
   gramin4:    {w: 0.99, h: 1.0, jaw: -0.02, sq: 2.2, sk: 0.02, lean: -0.015, tilt: 0.0},
   gramin5:    {w: 1.02, h: 0.98, jaw: 0.02, sq: 2.05, sk: -0.02, lean: 0.012, tilt: 0.0},
   gramin6:    {w: 1.05, h: 0.97, jaw: 0.12, sq: 2.4, sk: 0.03, lean: 0.0, tilt: 0.0},
+  // Piko Clips recurring cast (every Piko variant shares identical face proportions)
+  piko:       {w: 1.01, h: 0.99, jaw: 0.03, sq: 2.18, sk: 0.03, lean: -0.014, tilt: 0.0},
+  piko_apron: {w: 1.01, h: 0.99, jaw: 0.03, sq: 2.18, sk: 0.03, lean: -0.014, tilt: 0.0},
+  piko_suit:  {w: 1.01, h: 0.99, jaw: 0.03, sq: 2.18, sk: 0.03, lean: -0.014, tilt: 0.0},
+  piko_kurta: {w: 1.01, h: 0.99, jaw: 0.03, sq: 2.18, sk: 0.03, lean: -0.014, tilt: 0.0},
+  roko:       {w: 1.04, h: 0.97, jaw: 0.11, sq: 2.38, sk: -0.03, lean: 0.018, tilt: 0.0},
+  danny:      {w: 1.0, h: 1.0, jaw: -0.02, sq: 2.15, sk: 0.04, lean: -0.02, tilt: -0.18},
+  maya:       {w: 1.0, h: 0.98, jaw: -0.05, sq: 2.02, sk: -0.03, lean: 0.014, tilt: 0.0},
+  boss:       {w: 0.98, h: 1.0, jaw: -0.04, sq: 2.32, sk: 0.01, lean: -0.01, tilt: 0.0},
 };
 type Pt = [number, number];
 /** filled brush stroke along a quadratic curve p0-c-p1 with width w0 -> wm (middle) -> w1 (pointed or blunt ends) */
