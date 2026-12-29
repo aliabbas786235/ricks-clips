@@ -14,7 +14,13 @@ In `The Knight Who Never Fell.mp4`, the entire 49.5-second story happens inside 
 - **Zone C — Elevated / Distant Story Landmark (Visible in Background):** e.g., Green grassy hill directly behind the camp topped with the Owner's Golden Castle under construction (scaffolding, stacks of golden bricks, workers, tall golden tower). Because it sits in the real background, viewers see it in wide shots BEFORE and AFTER the camera flies up to it!
 
 ### World-Building Rule for Every New Episode
-Before staging shots, map out **ALL** story locations (2–4 zones) onto **one connected 3D master layout**:
+Before staging shots, map out **ALL** story locations (3–4 distinct landmarks) across a **WIDE-OPEN 3D WORLD with real distance and elevation** (NEVER trap everything inside one flat rectangular indoor box!):
+- **Kid-Simple Visual Clarity (Even a 5-Year-Old Understands on Mute!):** NEVER rely on tiny computer screens or dense text to tell the story. Show EVERY story beat with **unmistakable, oversized 3D cartoon visuals** — e.g., a cutaway 3D airplane cabin showing an empty First-Class seat, a literal Golden Crown popping above the hero's head, a 3-meter-tall stack of 36 eaten plates growing over time, a giant flipping 3D wall calendar, or fat bags of cash + cartoon dust puffs under sprinting boots!
+- **Real Drone Camera Dynamics (NEVER Flat `az ±14°` Tripod Slides!):**
+  - Use **true elevation changes (`el = 22°–36°` high-altitude `EWS`/`WS` bird's-eye campus overviews → `el = 2°–8°` `CU` tight close-ups)**!
+  - Use **wide 3D orbits (`az` swinging `-30°` to `+30°`+)** around landmarks and heroes!
+  - Use **`move: 'pullpush'` with high `bump: 0.6–0.9`** to soar UP over rooftops/runways and swoop BACK DOWN onto distant elevated landmarks (like a Control Tower or Castle on a Hill)!
+  - Use **`move: 'whip'` with real motion blur (`blur: 10–14`)** when whipping rapidly between zones!
 1. **3 Layers of Depth in Every Frame:**
    - **Foreground:** Railings, tables, crates, curtains, fences, or moving props framing the edge.
    - **Midground:** Characters, animals, buildings, furniture (tables, chairs, desks, beds, counters), and **readable wall details** (wall text, signs, menus, posters, tapestries, shelves, windows).

@@ -1,100 +1,81 @@
-// Airport 3D World Data — Unified Single-Map 4-Zone Airport Terminal for "04_airport_en" / "04_airport_hi"
-// Zone 1: Main Check-In Hall (x: -12 .. +3.5, y: 0)
-// Zone 2: Glass-Walled First-Class VIP Lounge (x: +3.5 .. +19.5, y: 0, wide open glass entrance for drone glide)
-// Zone 3: Panoramic Runway Windows + Tarmac + 3D Toon Airplane + Control Tower (z: -4.2 .. -36)
-// Zone 4: Airline Boss's 2nd-Floor Glass Mezzanine Office (x: -6.5 .. +1.8, y: 4.0, directly above Check-In Hall!)
+// Open-World 3D Airport Campus Data (v2 — True Knight-style Wide-Open 3D World!)
+// 4 Distinct Big Landmarks spread across real 3D distance & elevation for REAL drone flyovers, orbits, zoom-ins & zoom-outs:
+//   Landmark A: GIANT Parked 3D Airplane + Open Cutaway First-Class Cabin (x = -14, z = -7) — shows seated passengers & EMPTY Seat 1A!
+//   Landmark B: Open-Air Check-In Plaza + Giant 3D Flip Calendar (x = -1.5, z = +1.0)
+//   Landmark C: Luxury VIP First-Class Lounge Pavilion + Giant Roast Feast + Growing Tower of 300 Plates (x = +14.5, z = -2.5)
+//   Landmark D: Tall Airport Control Tower / Boss HQ perched HIGH on a Green Hill behind the Runway (x = +2.0, y = 7.2, z = -25.0)!
 export type V3 = [number, number, number];
 export type Box = [number, number, number, number, number, number, string];
 
-// Terminal shell dimensions
-export const TERM_X0 = -13.0;
-export const TERM_X1 = 20.0;
-export const TERM_Z_BACK = -4.2;   // panoramic runway glass wall
-export const TERM_Z_FRONT = 12.5;
-export const TERM_H = 8.8;
+// Landmark A: Giant Cutaway 3D Airplane parked at Boarding Gate (left tarmac)
+export const PLANE_POS: V3 = [-14.0, 0, -7.2];
+export const CABIN_SEAT_1A: V3 = [-11.8, 2.35, -6.5];   // glowing EMPTY First-Class Seat 1A inside cutaway fuselage!
+export const PLANE_STAIRS: V3 = [-9.2, 0, -5.0];
 
-// Zone 1: Check-In Desk & Signs (left-center)
-export const CHECKIN_DESK: V3 = [-2.2, 0, -0.85];
-export const CHECKIN_W = 4.2;
+// Landmark B: Sunny Open-Air Check-In Plaza (center-front)
+export const CHECKIN_DESK: V3 = [-1.8, 0, -0.6];
+export const CHECKIN_W = 4.0;
 export const CHECKIN_D = 0.92;
 export const CHECKIN_H = 0.92;
-export const CHECKIN_SIGN: V3 = [-2.2, 2.75, -2.65];       // SKYLINE AIRLINES • FIRST CLASS CHECK-IN (well above Maya's head!)
-export const CHECKIN_MONITOR: V3 = [-3.35, CHECKIN_H + 0.34, -0.82];
-export const CHECKIN_TICKET: V3 = [-1.45, CHECKIN_H + 0.04, -0.58];
-export const REFUND_STACK: V3 = [0.15, CHECKIN_H + 0.14, -0.55];    // 100% REFUND cash stack cleanly to Piko's right!
-export const HOOK_TICKET: V3 = [0.68, 1.38, 1.05];                  // gleaming floating Golden Ticket hero prop beside Piko
-export const SUMMARY_BOARD: V3 = [0.85, 1.55, 0.35];                // 300 MEALS • 0 FLIGHTS • $0 COST punchline board beside Piko
+export const CHECKIN_SIGN: V3 = [-1.8, 2.95, -2.55];
+export const GIANT_CALENDAR: V3 = [1.55, 1.85, -1.55];  // HUGE 3D red-and-white wall calendar beside desk (DAY 1 -> 10 -> 50 -> 300!)
+export const HOOK_TICKET: V3 = [-0.15, 1.48, 1.45];     // Big gleaming Golden First-Class Ticket cleanly to Piko's right!
+export const REFUND_BAG: V3 = [-0.05, 1.25, -0.35];     // Giant green $$$ 100% REFUND cash bag & stack beside Piko!
+export const SUMMARY_BOARD: V3 = [0.65, 1.62, 0.55];    // Big clean visual punchline board (300 MEALS • 0 FLIGHTS • $0)
 
-// Giant Overhead Airport Terminal Clock + Departure Board (Signature Knight-style whip-tilt time-skip prop!)
-export const AIRPORT_CLOCK: V3 = [3.6, 5.45, -2.25];
-export const DEPARTURE_BOARD: V3 = [-7.8, 2.85, -3.75];
-
-// Zone 2: VIP First-Class Lounge (right of x = +3.5, wide open glass archway z: -1.4..+4.2)
-export const VIP_DIVIDER_X = 3.5;
-export const VIP_ARCH_SIGN: V3 = [6.4, 2.82, -2.45];        // VIP FIRST CLASS LOUNGE • FREE BUFFET
-export const BUFFET_TABLE: V3 = [11.6, 0, -1.95];
-export const BUFFET_W = 5.4;
-export const BUFFET_D = 1.0;
-export const BUFFET_H = 0.88;
-export const BUFFET_SIGN: V3 = [11.6, 2.55, -2.85];         // 5-STAR GOURMET BUFFET • UNLIMITED FREE
-export const VIP_TABLE: V3 = [8.7, 0, 1.45];
-export const VIP_TABLE_W = 1.45;
-export const VIP_TABLE_D = 0.92;
+// Landmark C: Luxury Open-Front VIP Lounge Pavilion (right plaza, separated by real open concourse for dramatic drone sweeps!)
+export const VIP_CENTER: V3 = [14.5, 0, -2.5];
+export const VIP_ARCH_SIGN: V3 = [14.5, 3.45, -5.3];
+export const VIP_TABLE: V3 = [13.8, 0, -0.6];
+export const VIP_TABLE_W = 1.65;
+export const VIP_TABLE_D = 1.0;
 export const VIP_TABLE_H = 0.72;
-export const VIP_POSTER_1: V3 = [19.4, 2.15, -1.1];
-export const VIP_POSTER_2: V3 = [19.4, 2.15, 1.8];
+export const PLATE_STACK_POS: V3 = [15.45, 0, -0.85];   // Comically towering stack of eaten white plates growing to 3m tall!
+export const BUFFET_TABLE: V3 = [15.8, 0, -3.6];
+export const BUFFET_W = 4.8;
+export const BUFFET_D = 0.98;
+export const BUFFET_H = 0.88;
 
-// Zone 4: Airline Boss's 2nd-Floor Glass Mezzanine Office (directly above Check-In Hall at y = 4.0!)
-export const MEZZ_Y = 4.0;
-export const MEZZ_X0 = -6.6;
-export const MEZZ_X1 = 1.6;
-export const MEZZ_Z0 = -3.85;
-export const MEZZ_Z1 = 0.65;
-export const BOSS_DESK: V3 = [-2.2, MEZZ_Y, -1.15];
-export const BOSS_DESK_W = 2.9;
-export const BOSS_DESK_D = 0.96;
-export const BOSS_DESK_H = 0.78;
-export const BOSS_SIGN: V3 = [-2.2, MEZZ_Y + 2.48, -3.55];      // AIRLINE OPERATIONS • BOSS OFFICE
-export const BOSS_SCREEN: V3 = [-0.62, MEZZ_Y + 1.15, -1.15];   // angled red ALERT: RESCHEDULED 300x screen cleanly to Boss's side!
-export const BOSS_MAP: V3 = [-4.85, MEZZ_Y + 1.85, -3.55];
+// Landmark D: Tall Airport Control Tower / Boss HQ perched HIGH on Green Hill (z = -25, y = 7.2 — just like Knight's Golden Castle!)
+export const TOWER_BASE: V3 = [2.0, 0, -25.0];
+export const TOWER_DECK_Y = 7.2;
+export const BOSS_DESK: V3 = [2.0, TOWER_DECK_Y, -24.2];
+export const BOSS_DESK_W = 2.7;
+export const BOSS_DESK_D = 0.92;
+export const BOSS_DESK_H = 0.76;
+export const BOSS_ALERT_BOARD: V3 = [3.75, TOWER_DECK_Y + 1.35, -24.5];  // Giant flashing RED 300x board cleanly to Boss's right!
 
-// Zone 3: Runway & Control Tower (beyond z = -4.2 glass wall)
-export const RUNWAY_Z = -19.5;
-export const TOWER_POS: V3 = [15.5, 0, -29.5];
+// Active Takeoff Runway between Plaza and Hill Tower
+export const RUNWAY_Z = -15.5;
 
-/** Bounding boxes [x0, x1, y0, y1, z0, z1, label] for logic & camera checkers.
- *  Open concourse (z > 1.8), open VIP archway (x = 3.5, z in -1.4..4.2), and drone airspace stay completely clear! */
+/** Minimal clean solid boxes for logic & camera checkers — open sky, tarmac, and drone flight corridors stay 100% clear! */
 export function airportSolids(): Box[] {
   return [
-    // Outer terminal walls (far back, far left, far right)
-    [TERM_X0 - 0.5, TERM_X0, 0, TERM_H, TERM_Z_BACK, TERM_Z_FRONT, 'terminal_left_wall'],
-    [TERM_X1, TERM_X1 + 0.5, 0, TERM_H, TERM_Z_BACK, TERM_Z_FRONT, 'terminal_right_wall'],
-    [TERM_X0, TERM_X1, 0, 0.82, TERM_Z_BACK - 0.4, TERM_Z_BACK, 'runway_window_sill'],
-    // Check-in desk
+    // Check-In Desk
     [
       CHECKIN_DESK[0] - CHECKIN_W / 2, CHECKIN_DESK[0] + CHECKIN_W / 2,
       0, CHECKIN_H,
       CHECKIN_DESK[2] - CHECKIN_D / 2, CHECKIN_DESK[2] + CHECKIN_D / 2,
       'checkin_desk',
     ],
-    // VIP Buffet counter
-    [
-      BUFFET_TABLE[0] - BUFFET_W / 2, BUFFET_TABLE[0] + BUFFET_W / 2,
-      0, BUFFET_H,
-      BUFFET_TABLE[2] - BUFFET_D / 2, BUFFET_TABLE[2] + BUFFET_D / 2,
-      'vip_buffet',
-    ],
-    // Piko's VIP dining table
+    // VIP Dining Table
     [
       VIP_TABLE[0] - VIP_TABLE_W / 2, VIP_TABLE[0] + VIP_TABLE_W / 2,
       0, VIP_TABLE_H,
       VIP_TABLE[2] - VIP_TABLE_D / 2, VIP_TABLE[2] + VIP_TABLE_D / 2,
       'vip_table',
     ],
-    // Boss's 2nd-floor mezzanine desk
+    // VIP Buffet Counter
+    [
+      BUFFET_TABLE[0] - BUFFET_W / 2, BUFFET_TABLE[0] + BUFFET_W / 2,
+      0, BUFFET_H,
+      BUFFET_TABLE[2] - BUFFET_D / 2, BUFFET_TABLE[2] + BUFFET_D / 2,
+      'vip_buffet',
+    ],
+    // Boss Desk atop Control Tower (y = 7.2..7.96)
     [
       BOSS_DESK[0] - BOSS_DESK_W / 2, BOSS_DESK[0] + BOSS_DESK_W / 2,
-      MEZZ_Y, MEZZ_Y + BOSS_DESK_H,
+      TOWER_DECK_Y, TOWER_DECK_Y + BOSS_DESK_H,
       BOSS_DESK[2] - BOSS_DESK_D / 2, BOSS_DESK[2] + BOSS_DESK_D / 2,
       'boss_desk',
     ],
