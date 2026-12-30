@@ -735,28 +735,33 @@ function drawScreen(mode, val = 0, sold = false) {
 // CUSTOM INTERACTIVE 3D HERO PROPS (Breakable $4 Painting, 1776 Parchment, Magnifier, Paddles)
 // ============================================================================
 
-// 1) Breakable Ugly Torn Painting (Left Half + Right Half that physically snap apart!)
-const paintingArtTex = (() => {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 384;
-  const g = c.getContext('2d');
+// 1) Breakable Ugly Torn Painting (Left Half + Right Half with properly split UV textures — ONE unified art!)
+function makePaintingHalfTex(isRight) {
+  const full = document.createElement('canvas'); full.width = 512; full.height = 384;
+  const g = full.getContext('2d');
   // Ugly murky brownish-green landscape
   g.fillStyle = '#7e8065'; g.fillRect(0, 0, 512, 200);
   g.fillStyle = '#5c5b3e'; g.fillRect(0, 190, 512, 194);
   g.fillStyle = '#43452d';
-  g.beginPath(); g.moveTo(0, 220); g.lineTo(140, 120); g.lineTo(290, 210); g.lineTo(420, 135); g.lineTo(512, 220); g.fill();
-  // Crooked brown barn
-  g.fillStyle = '#5a3a22'; g.fillRect(210, 190, 95, 75);
-  g.fillStyle = '#3d2514'; g.beginPath(); g.moveTo(195, 192); g.lineTo(258, 145); g.lineTo(320, 192); g.fill();
-  // Ugly jagged tear right down the canvas!
-  g.strokeStyle = '#221810'; g.lineWidth = 7;
-  g.beginPath(); g.moveTo(295, 45); g.lineTo(265, 120); g.lineTo(305, 205); g.lineTo(255, 310); g.stroke();
-  // Little "$4" sticker in top-right corner
-  g.fillStyle = '#ffe866'; g.fillRect(408, 22, 82, 54);
-  g.fillStyle = '#c8352f'; g.font = 'bold 40px Anton, sans-serif'; g.textAlign = 'center';
-  g.fillText('$4', 449, 63);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  g.beginPath(); g.moveTo(0, 225); g.lineTo(130, 115); g.lineTo(275, 210); g.lineTo(410, 130); g.lineTo(512, 220); g.fill();
+  // One crooked brown barn in center-left
+  g.fillStyle = '#5a3a22'; g.fillRect(195, 188, 108, 82);
+  g.fillStyle = '#3d2514'; g.beginPath(); g.moveTo(180, 190); g.lineTo(249, 138); g.lineTo(318, 190); g.fill();
+  // One jagged rip right down the center seam
+  g.strokeStyle = '#20150d'; g.lineWidth = 8;
+  g.beginPath(); g.moveTo(260, 40); g.lineTo(244, 128); g.lineTo(268, 215); g.lineTo(246, 330); g.stroke();
+  // ONE "$4" sticker in top-right corner
+  g.fillStyle = '#ffe866'; g.fillRect(404, 22, 86, 56);
+  g.fillStyle = '#c8352f'; g.font = 'bold 42px Anton, sans-serif'; g.textAlign = 'center';
+  g.fillText('$4', 447, 65);
+
+  const half = document.createElement('canvas'); half.width = 256; half.height = 384;
+  half.getContext('2d').drawImage(full, isRight ? 256 : 0, 0, 256, 384, 0, 0, 256, 384);
+  const t = new THREE.CanvasTexture(half); t.colorSpace = THREE.SRGBColorSpace;
   return t;
-})();
+}
+const paintingTexL = makePaintingHalfTex(false);
+const paintingTexR = makePaintingHalfTex(true);
 
 const PAINTING = new THREE.Group();
 scene.add(PAINTING);
@@ -766,16 +771,17 @@ PAINTING.add(paintL, paintR);
 
 {
   const woodM = stdMat('#5e3a1e', 0.65);
-  const artM = new THREE.MeshStandardMaterial({ map: paintingArtTex, roughness: 0.78 });
+  const artML = new THREE.MeshStandardMaterial({ map: paintingTexL, roughness: 0.78 });
+  const artMR = new THREE.MeshStandardMaterial({ map: paintingTexR, roughness: 0.78 });
   // Left half of frame + canvas
-  const cL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.50, 0.025), artM);
+  const cL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.50, 0.025), artML);
   cL.position.set(-0.18, 0, 0); paintL.add(cL);
   makeBox(paintL, 0.055, 0.56, 0.06, '#5e3a1e', -0.37, 0, 0, { mat: woodM, cast: true });
   makeBox(paintL, 0.39, 0.055, 0.06, '#5e3a1e', -0.19, 0.26, 0, { mat: woodM, cast: true });
   makeBox(paintL, 0.39, 0.055, 0.06, '#5e3a1e', -0.19, -0.26, 0, { mat: woodM, cast: true });
 
   // Right half of frame + canvas
-  const cR = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.50, 0.025), artM);
+  const cR = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.50, 0.025), artMR);
   cR.position.set(0.18, 0, 0); paintR.add(cR);
   makeBox(paintR, 0.055, 0.56, 0.06, '#5e3a1e', 0.37, 0, 0, { mat: woodM, cast: true });
   makeBox(paintR, 0.39, 0.055, 0.06, '#5e3a1e', 0.19, 0.26, 0, { mat: woodM, cast: true });
@@ -972,11 +978,11 @@ function poseFrame(t) {
     arm(piko, 'Right', Lw(piko, -0.42, 1.05, 0.25));
 
     look(
-      V(lerp(-1.4, 0.15, u), lerp(2.2, 1.48, u), lerp(2.9, 1.85, u)).add(hand(t, 0.6)),
-      V(0.12, 1.18, -0.72),
-      lerp(46, 38, u)
+      V(lerp(-0.95, 0.05, u), lerp(2.05, 1.48, u), lerp(3.15, 2.35, u)).add(hand(t, 0.5)),
+      V(0.08, 1.18, -0.72),
+      lerp(46, 43, u)
     );
-    dofCfg = [2.6, 0.008];
+    dofCfg = [camera.position.distanceTo(headC(piko)), 0.004];
     activeCallout = { text: '$4 PAINTING', col: '#ffe45e', t0: 0.9, t1: B.pulled_24m };
   }
 
@@ -1256,14 +1262,13 @@ function poseFrame(t) {
       );
       dofCfg = [1.9, 0.014];
     } else {
-      // Smoothly pull back & tilt up to showcase the glowing 1776 ORIGINAL screen + both Piko & Expert!
+      // Pull back cleanly so the FULL glowing 1776 ORIGINAL wall screen + Expert + Piko fit 100% inside the frame!
       const k = eio((t - B.declaration) / Math.max(0.5, B.auction - B.declaration));
       look(
-        V(OX + lerp(0.25, -0.35, k), lerp(1.52, 1.78, k), lerp(-0.45, 1.45, k)),
-        V(OX - 0.1, lerp(1.65, 2.25, k), -4.2),
-        lerp(42, 48, k)
+        V(OX + lerp(0.1, -0.2, k), lerp(1.58, 1.92, k), lerp(0.85, 2.75, k)),
+        V(OX - 0.1, lerp(1.68, 2.02, k), -4.5),
+        lerp(46, 52, k)
       );
-      activeCallout = { text: '1776 ORIGINAL · 1 OF 24', col: '#ffe45e', t0: B.declaration + 0.1, t1: B.auction };
     }
   }
 
@@ -1305,16 +1310,16 @@ function poseFrame(t) {
     DOC.rotation.set(Math.PI / 2 - 0.22, -0.15, 0);
     DOC.scale.set(1.1, 1, 1.1);
 
-    // 3 Bidders in foreground raising paddles on cue!
-    const bPos = [[OX - 1.65, 0.45, 2.75], [OX + 0.05, 0.75, Math.PI], [OX + 1.65, 0.45, -2.75]];
+    // 3 Bidders cleanly seated in lower foreground (never occluding Auctioneer or screen!)
+    const bPos = [[OX - 1.75, -0.35, 2.7], [OX + 0.0, -0.25, Math.PI], [OX + 1.75, -0.35, -2.7]];
     const cues = [B.bid_500k - 0.25, B.bid_1m - 0.2, B.bid_242m - 0.35];
     bidders.forEach((bd, idx) => {
       const [bx, bz, bry] = bPos[idx];
-      place(bd, bx, bz, bry, 0);
+      place(bd, bx, bz, bry, -0.45);
       idle(bd, t);
       face(bd, 'calm');
       const raise = eio(clamp((t - cues[idx]) / 0.35));
-      const py = lerp(0.95, 1.92, raise);
+      const py = lerp(0.65, 1.65, raise);
       arm(bd, 'Right', V(bx + (idx === 0 ? 0.28 : -0.28), py, bz - 0.12));
       PADDLES[idx].visible = true;
       PADDLES[idx].position.set(bx + (idx === 0 ? 0.28 : -0.28), py + 0.02, bz - 0.12);
@@ -1324,11 +1329,11 @@ function poseFrame(t) {
     const u = eio((t - B.auction) / Math.max(0.5, B.roko_shock - B.auction));
     const slamShake = sold && t < B.bid_242m + 0.35 ? Math.sin(t * 75) * 0.035 : 0;
     look(
-      V(OX + lerp(-1.2, 0.25, u) + slamShake, lerp(1.75, 2.02, u) + slamShake, lerp(2.85, 2.05, u)),
-      V(OX + 0.05, lerp(1.78, 2.15, u), -4.5),
-      lerp(48, 42, u)
+      V(OX + lerp(-0.85, 0.15, u) + slamShake, lerp(2.05, 2.22, u) + slamShake, lerp(3.35, 2.85, u)),
+      V(OX + 0.0, lerp(1.75, 2.02, u), -4.5),
+      lerp(50, 46, u)
     );
-    shadowR = 12;
+    shadowR = 14;
   }
 
   // SHOT 11 (roko_shock -> DUR): Vertigo Dolly-Zoom + Dutch Tilt on Roko's frozen shock while Piko smirks!
