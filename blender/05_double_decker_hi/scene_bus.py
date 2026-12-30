@@ -28,12 +28,14 @@ from mathutils import Vector
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ap = argparse.ArgumentParser()
 ap.add_argument("--out", default="out/blender_frames")
-ap.add_argument("--engine", choices=["eevee", "cycles_gpu", "cycles_cpu"], default="eevee")
+ap.add_argument("--engine", choices=["eevee", "cycles_gpu", "cycles_cpu"], default="cycles_gpu")
 ap.add_argument("--res", default="1080x1920")
-ap.add_argument("--samples", type=int, default=24)
+ap.add_argument("--samples", type=int, default=16)
 ap.add_argument("--start", type=int, default=1)
 ap.add_argument("--end", type=int, default=3130)
+ap.add_argument("--format", choices=["jpg", "png"], default="jpg")
 ap.add_argument("--keyframes", action="store_true", help="Render 8 representative keyframe PNGs for fast visual check")
+ap.add_argument("--build-only", action="store_true", help="Build & save .blend without rendering (for parallel GPU workers)")
 ap.add_argument("--save-blend", default="", help="Optional path to save .blend file")
 args = ap.parse_args(argv)
 
@@ -53,8 +55,15 @@ scene.render.fps = FPS
 scene.render.resolution_x = W
 scene.render.resolution_y = H
 scene.render.resolution_percentage = 100
-scene.render.image_settings.file_format = "PNG"
-scene.render.image_settings.color_mode = "RGB"
+scene.render.use_persistent_data = True   # CRITICAL: keep BVH & shaders pinned in GPU VRAM across all frames!
+if args.keyframes or args.format == "png":
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGB"
+    scene.render.image_settings.compression = 15
+else:
+    scene.render.image_settings.file_format = "JPEG"
+    scene.render.image_settings.quality = 95
+    scene.render.image_settings.color_mode = "RGB"
 
 # Color management: vibrant Pixar-like AgX
 try:
@@ -79,19 +88,17 @@ else:
     scene.render.engine = "CYCLES"
     scene.cycles.samples = args.samples
     scene.cycles.use_adaptive_sampling = True
+    scene.cycles.adaptive_threshold = 0.05
     scene.cycles.use_denoising = True
-    try:
-        scene.cycles.denoiser = "OPENIMAGEDENOISE"
-    except Exception:
-        pass
-    scene.cycles.max_bounces = 4
+    scene.cycles.max_bounces = 3
     scene.cycles.diffuse_bounces = 2
-    scene.cycles.glossy_bounces = 2
-    scene.cycles.transmission_bounces = 4
-    scene.cycles.transparent_max_bounces = 4
+    scene.cycles.glossy_bounces = 1
+    scene.cycles.transmission_bounces = 2
+    scene.cycles.transparent_max_bounces = 3
     scene.render.use_motion_blur = False
     if args.engine == "cycles_gpu":
         prefs = bpy.context.preferences.addons["cycles"].preferences
+        chosen = None
         for dev_type in ("OPTIX", "CUDA"):
             try:
                 prefs.compute_device_type = dev_type
@@ -101,12 +108,29 @@ else:
                     for d in prefs.devices:
                         d.use = (d.type == dev_type)
                     scene.cycles.device = "GPU"
-                    print(f"Using Cycles GPU: {dev_type} ({len(gpus)} device(s))")
+                    chosen = dev_type
+                    print(f"[GPU ACTIVE] Cycles {dev_type}: {[g.name for g in gpus]}", flush=True)
                     break
+            except Exception as ex:
+                print(f"[GPU INFO] {dev_type} skipped: {ex}", flush=True)
+        # CRITICAL: Use OPTIX hardware Tensor-Core GPU denoiser (200x faster than CPU OpenImageDenoise!)
+        if chosen == "OPTIX":
+            try:
+                scene.cycles.denoiser = "OPTIX"
+                scene.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
+                print("[DENOISER] Hardware OPTIX GPU Denoiser ENABLED!", flush=True)
             except Exception:
-                pass
+                scene.cycles.denoiser = "OPENIMAGEDENOISE"
+        else:
+            scene.cycles.denoiser = "OPENIMAGEDENOISE"
+            if hasattr(scene.cycles, "denoising_use_gpu"):
+                scene.cycles.denoising_use_gpu = True
     else:
         scene.cycles.device = "CPU"
+        try:
+            scene.cycles.denoiser = "OPENIMAGEDENOISE"
+        except Exception:
+            pass
 
 # ==================== MATERIALS LIBRARY (Blender 4.2 Principled BSDF) ====================
 MATS = {}
@@ -921,9 +945,15 @@ for act in bpy.data.actions:
 if args.save_blend:
     os.makedirs(os.path.dirname(os.path.abspath(args.save_blend)), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(args.save_blend))
+    print(f"[SAVED BLEND] {os.path.abspath(args.save_blend)}", flush=True)
+
+if args.build_only:
+    print("[BUILD ONLY] Scene built & saved cleanly. Exiting.", flush=True)
+    sys.exit(0)
 
 # ==================== RENDER EXECUTION ====================
 os.makedirs(args.out, exist_ok=True)
+ext = "png" if (args.keyframes or args.format == "png") else "jpg"
 
 if args.keyframes:
     # 8 representative story moments for fast visual inspection!
@@ -946,17 +976,8 @@ if args.keyframes:
         bpy.ops.render.render(write_still=True)
         print(f"[KEYFRAME] {label} (f{fr}) rendered in {time.time() - t0:.1f}s -> {out_p}", flush=True)
 else:
-    s_fr = max(1, args.start)
-    e_fr = min(TOTAL_FRAMES, args.end)
-    total = e_fr - s_fr + 1
-    t0 = time.time()
-    for idx, fr in enumerate(range(s_fr, e_fr + 1), 1):
-        scene.frame_set(fr)
-        scene.render.filepath = os.path.abspath(os.path.join(args.out, f"frame_{fr:04d}.png"))
-        bpy.ops.render.render(write_still=True)
-        if idx == 1 or idx % 15 == 0 or idx == total:
-            el = time.time() - t0
-            spf = el / idx
-            rem = spf * (total - idx)
-            pct = 100.0 * idx / total
-            print(f"[RENDER] {idx}/{total} ({pct:5.1f}%) | f{fr:04d} | {spf:.2f} s/f | elapsed {el/60:.1f}m | ETA {rem/60:.1f}m", flush=True)
+    # Native C++ animation render with persistent GPU data (zero Python loop overhead!)
+    scene.frame_start = max(1, args.start)
+    scene.frame_end = min(TOTAL_FRAMES, args.end)
+    scene.render.filepath = os.path.abspath(os.path.join(args.out, "frame_"))
+    bpy.ops.render.render(animation=True)

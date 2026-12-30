@@ -135,13 +135,15 @@ def main():
     mix_audio(meta, args.repo, mix_wav)
     write_ass(meta, ass_path)
 
+    # Auto-detect JPG or PNG frame sequence cleanly
+    ext = "jpg" if os.path.exists(os.path.join(args.frames, "frame_0001.jpg")) else "png"
     # Escape path for FFmpeg libass filter on both Linux and Windows
     ass_esc = ass_path.replace("\\", "/").replace(":", "\\:")
     cmd = [
         "ffmpeg", "-y", "-loglevel", "warning",
         "-framerate", str(meta["fps"]),
         "-start_number", "1",
-        "-i", os.path.join(args.frames, "frame_%04d.png"),
+        "-i", os.path.join(args.frames, f"frame_%04d.{ext}"),
         "-i", mix_wav,
         "-vf", f"ass='{ass_esc}'",
         "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p",
