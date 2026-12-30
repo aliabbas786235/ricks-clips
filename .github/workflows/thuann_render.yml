@@ -1,0 +1,165 @@
+name: Render 3D Episode (thuann-vn Sharded Cloud)
+
+on:
+  workflow_dispatch:
+    inputs:
+      episode:
+        description: 'Episode folder under episodes/ (e.g. 06_painting)'
+        required: true
+        default: '06_painting'
+      lang:
+        description: 'Language: en or hi'
+        required: true
+        default: 'en'
+      mode:
+        description: 'stills (fast QA check) or video (10-shard Full HD render)'
+        required: true
+        default: 'stills'
+      width:
+        description: 'Video width (1080 for Full HD, 540 for fast preview)'
+        required: false
+        default: '1080'
+      height:
+        description: 'Video height (1920 for Full HD, 960 for fast preview)'
+        required: false
+        default: '1920'
+      fps:
+        description: 'FPS (default 30)'
+        required: false
+        default: '30'
+
+jobs:
+  # ------------------------------------------------------------
+  # FAST QA MODE: 10 keyframe stills + contact sheet (~1.5 min)
+  # ------------------------------------------------------------
+  stills:
+    if: ${{ inputs.mode == 'stills' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Setup thuann-vn 3D engine & assets
+        run: |
+          git clone --depth=1 https://github.com/thuann-vn/claude-3d-animated-shorts.git _thuann
+          cd _thuann/engine
+          npm install --no-audit --no-fund
+          mkdir -p assets/rigs assets/horse assets/props/polyhaven film
+          bash ../scripts/fetch-assets.sh
+          cp "$GITHUB_WORKSPACE/episodes/${{ inputs.episode }}/episode.html" .
+          cp "$GITHUB_WORKSPACE/episodes/${{ inputs.episode }}/episode.js" .
+          cp "$GITHUB_WORKSPACE/episodes/${{ inputs.episode }}/render_shard.cjs" .
+          cp "$GITHUB_WORKSPACE/episodes/${{ inputs.episode }}/meta_${{ inputs.lang }}.json" "./film/meta_${{ inputs.lang }}.json"
+
+      - name: Render 10 keyframe stills & contact sheet
+        run: |
+          CHROME_BIN=$(which google-chrome || which chromium-browser || which chromium)
+          cd _thuann/engine
+          TIMES=$(node -e "const m=require('./film/meta_${{ inputs.lang }}.json'); console.log(m.stillTimes.join(','));")
+          CHROME="$CHROME_BIN" node render_shard.cjs stills "$GITHUB_WORKSPACE/out/stills" "${{ inputs.lang }}" 540 960 "$TIMES"
+          ffmpeg -y -pattern_type glob -i "$GITHUB_WORKSPACE/out/stills/still_*.jpg" -vf "tile=5x2:padding=8:color=black" "$GITHUB_WORKSPACE/out/stills/contact_sheet.jpg"
+
+      - name: Upload stills & contact sheet
+        uses: actions/upload-artifact@v4
+        with:
+          name: stills-${{ inputs.episode }}-${{ inputs.lang }}
+          path: out/stills/
+          retention-days: 14
+
+  # ------------------------------------------------------------
+  # FULL VIDEO MODE: 10 parallel runners rendering 10 shards simultaneously!
+  # ------------------------------------------------------------
+  render-shard:
+    if: ${{ inputs.mode == 'video' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Setup thuann-vn 3D engine & assets
+        run: |
+          git clone --depth=1 https://github.com/thuann-vn/claude-3d-animated-shorts.git _thuann
+          cd _thuann/engine
+          npm install --no-audit --no-fund
+          mkdir -p assets/rigs assets/horse assets/props/polyhaven film
+          bash ../scripts/fetch-assets.sh
+          cp "$GITHUB_WORKSPACE/episodes/${{ inputs.episode }}/episode.html" .
+          cp "$GITHUB_WORKSPACE/episodes/${{ inputs.episode }}/episode.js" .
+          cp "$GITHUB_WORKSPACE/episodes/${{ inputs.episode }}/render_shard.cjs" .
+          cp "$GITHUB_WORKSPACE/episodes/${{ inputs.episode }}/meta_${{ inputs.lang }}.json" "./film/meta_${{ inputs.lang }}.json"
+
+      - name: Render shard ${{ matrix.shard }} / 10
+        run: |
+          CHROME_BIN=$(which google-chrome || which chromium-browser || which chromium)
+          cd _thuann/engine
+          mkdir -p "$GITHUB_WORKSPACE/out/shards"
+          CHROME="$CHROME_BIN" node render_shard.cjs shard \
+            "$GITHUB_WORKSPACE/out/shards/shard_${{ matrix.shard }}.mp4" \
+            "${{ inputs.lang }}" \
+            "${{ inputs.width || '1080' }}" \
+            "${{ inputs.height || '1920' }}" \
+            "${{ inputs.fps || '30' }}" \
+            "${{ matrix.shard }}" \
+            10
+
+      - name: Upload shard ${{ matrix.shard }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ inputs.episode }}-${{ inputs.lang }}-${{ matrix.shard }}
+          path: out/shards/shard_${{ matrix.shard }}.mp4
+          retention-days: 2
+
+  # ------------------------------------------------------------
+  # MIX & FINALIZE: Stitch all 10 shards + mix cleaned voice.wav + subtle SFX
+  # ------------------------------------------------------------
+  mix:
+    if: ${{ inputs.mode == 'video' }}
+    needs: render-shard
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FFmpeg & NumPy
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg python3-numpy
+
+      - name: Download all 10 rendered shards
+        uses: actions/download-artifact@v4
+        with:
+          pattern: shard-${{ inputs.episode }}-${{ inputs.lang }}-*
+          path: out/shards
+          merge-multiple: true
+
+      - name: Concatenate shards & mix voice + SFX
+        run: |
+          mkdir -p out/final
+          for i in 0 1 2 3 4 5 6 7 8 9; do
+            echo "file '$GITHUB_WORKSPACE/out/shards/shard_${i}.mp4'" >> concat.txt
+          done
+          ffmpeg -y -v error -f concat -safe 0 -i concat.txt -c copy out/stitched.mp4
+          python3 "episodes/${{ inputs.episode }}/sfx_mix.py" \
+            out/stitched.mp4 \
+            "public/${{ inputs.episode }}_${{ inputs.lang }}/voice.wav" \
+            "episodes/${{ inputs.episode }}/meta_${{ inputs.lang }}.json" \
+            "out/final/${{ inputs.episode }}_${{ inputs.lang }}_${{ inputs.width || '1080' }}p.mp4"
+
+      - name: Upload final Full HD MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-${{ inputs.episode }}-${{ inputs.lang }}-${{ inputs.width || '1080' }}p
+          path: out/final/${{ inputs.episode }}_${{ inputs.lang }}_${{ inputs.width || '1080' }}p.mp4
+          retention-days: 30
