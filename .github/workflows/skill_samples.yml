@@ -27,10 +27,13 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node.js & FFmpeg
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+
+      - name: Install FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
       - name: Clone thuann-vn/claude-3d-animated-shorts
         run: git clone --depth=1 https://github.com/thuann-vn/claude-3d-animated-shorts.git _thuann
@@ -39,6 +42,7 @@ jobs:
         run: |
           cd _thuann/engine
           npm install --no-audit --no-fund
+          mkdir -p assets/rigs assets/horse assets/props/polyhaven film
           bash ../scripts/fetch-assets.sh
 
       - name: Patch render.cjs for Linux SwiftShader & 12s sample cap
@@ -99,6 +103,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+
+      - name: Install FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
       - name: Clone fornhere/cop-adam-short & install deps
         run: |

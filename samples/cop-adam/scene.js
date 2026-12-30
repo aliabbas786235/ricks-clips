@@ -54,7 +54,7 @@ const director = new ShortDirector({
   });
   scene.add(room);
 
-  const win = createWindow({ width: 2.2, height: 1.8, skyColor: 0x87cefa, hasBeam: true });
+  const win = createWindow({ width: 2.2, height: 1.8, skyColor: '#87cefa', hasBeam: true });
   win.position.set(-1.9, 2.35, -3.92);
   scene.add(win);
 
