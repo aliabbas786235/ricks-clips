@@ -1,0 +1,137 @@
+name: Skill Samples (Low-Res Parallel Preview)
+
+on:
+  workflow_dispatch:
+    inputs:
+      fps:
+        description: 'Preview FPS (default 24)'
+        required: false
+        default: '24'
+      width:
+        description: 'Preview Width (default 540)'
+        required: false
+        default: '540'
+      height:
+        description: 'Preview Height (default 960)'
+        required: false
+        default: '960'
+
+jobs:
+  # ------------------------------------------------------------
+  # Sample 1: thuann-vn/claude-3d-animated-shorts (Real 3D Rigged Stickman + KayKit/Kenney/PolyHaven)
+  # ------------------------------------------------------------
+  thuann-3d-rigged:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Clone thuann-vn/claude-3d-animated-shorts
+        run: git clone --depth=1 https://github.com/thuann-vn/claude-3d-animated-shorts.git _thuann
+
+      - name: Install engine dependencies & fetch 3D assets
+        run: |
+          cd _thuann/engine
+          npm install --no-audit --no-fund
+          bash ../scripts/fetch-assets.sh
+
+      - name: Patch render.cjs for Linux SwiftShader & 12s sample cap
+        run: |
+          node -e "
+            const fs = require('fs');
+            const p = '_thuann/engine/render.cjs';
+            let s = fs.readFileSync(p, 'utf8');
+            s = s.replace(
+              \"args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']\",
+              \"args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']\"
+            );
+            s = s.replace(
+              'const dur = await page.evaluate(() => window.DUR), n = Math.round(dur * +fps)',
+              'const dur = Math.min(12, await page.evaluate(() => window.DUR)), n = Math.round(dur * +fps)'
+            );
+            fs.writeFileSync(p, s, 'utf8');
+            console.log('Patched render.cjs successfully');
+          "
+
+      - name: Render 12s low-res 3D rigged sample
+        run: |
+          CHROME_BIN=$(which google-chrome || which chromium-browser || which chromium)
+          echo "Using Chrome: $CHROME_BIN"
+          cd _thuann/engine
+          CHROME="$CHROME_BIN" node render.cjs out/raw.mp4 "${{ inputs.width || '540' }}" "${{ inputs.height || '960' }}" "${{ inputs.fps || '24' }}"
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          ffmpeg -y -i out/raw.mp4 -ss 0 -t 12 -i "$GITHUB_WORKSPACE/public/04_airport_en/voice.wav" \
+            -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 128k -shortest -movflags +faststart \
+            "$GITHUB_WORKSPACE/out/sample-thuann-3d-rigged.mp4"
+
+      - name: Upload thuann-3d-rigged sample MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: sample-thuann-3d-rigged
+          path: out/sample-thuann-3d-rigged.mp4
+          retention-days: 14
+
+  # ------------------------------------------------------------
+  # Samples 2-5: fornhere/cop-adam-short (All 4 built-in styles in parallel!)
+  #   - cop-adam  (3D Cel-Shaded Stickman + Eevee Bloom/DOF)
+  #   - roblox    (Glossy 3D Roblox Town + Bouncy Gold Captions + HUD)
+  #   - minecraft (16x16 Voxel Village + Villager + Iron Golem)
+  #   - tarih     (2.5D Hand-Drawn Cel-Shaded Historical Parallax)
+  # ------------------------------------------------------------
+  cop-adam-styles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        style: [cop-adam, roblox, minecraft, tarih]
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Clone fornhere/cop-adam-short & install deps
+        run: |
+          git clone --depth=1 https://github.com/fornhere/cop-adam-short.git _cop_adam
+          cd _cop_adam
+          npm install --no-audit --no-fund
+          npm install --no-save --no-audit --no-fund puppeteer-core
+
+      - name: Scaffold & inject sample scene (${{ matrix.style }})
+        run: |
+          cd _cop_adam
+          node .agents/skills/cop-adam-short/scripts/new-short.mjs sample 11.5 --style "${{ matrix.style }}"
+          cp "$GITHUB_WORKSPACE/samples/captions_shared.js" projects/sample/captions.js
+          cp "$GITHUB_WORKSPACE/samples/${{ matrix.style }}/scene.js" projects/sample/scene.js
+          cp "$GITHUB_WORKSPACE/samples/render_cop_adam.mjs" render_cop_adam.mjs
+
+      - name: Render 11.5s low-res sample (${{ matrix.style }})
+        run: |
+          CHROME_BIN=$(which google-chrome || which chromium-browser || which chromium)
+          echo "Using Chrome: $CHROME_BIN"
+          mkdir -p out
+          CHROME="$CHROME_BIN" node _cop_adam/render_cop_adam.mjs \
+            _cop_adam/projects/sample \
+            "out/sample-cop-adam-${{ matrix.style }}.mp4" \
+            public/04_airport_en/voice.wav \
+            "${{ inputs.width || '540' }}" \
+            "${{ inputs.height || '960' }}" \
+            "${{ inputs.fps || '24' }}" \
+            11.5
+
+      - name: Upload ${{ matrix.style }} sample MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: sample-cop-adam-${{ matrix.style }}
+          path: out/sample-cop-adam-${{ matrix.style }}.mp4
+          retention-days: 14
