@@ -1,0 +1,81 @@
+# Fast Blender 4.2 Keyframe Visual Verification on GitHub Actions (zero laptop load!)
+name: Blender 3D Keyframe Check
+
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "Blender scene Python script path"
+        required: true
+        default: "blender/05_double_decker_hi/scene_bus.py"
+        type: string
+      samples:
+        description: "Cycles CPU samples (16 = fast denoised look-check)"
+        required: true
+        default: "16"
+        type: string
+      res:
+        description: "Resolution (e.g. 540x960 or 1080x1920)"
+        required: true
+        default: "540x960"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  keyframes:
+    name: Render 8 Blender 3D Keyframes (Cycles + OIDN)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Blender 4.2.3 LTS + Pillow
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y xz-utils libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libxxf86vm1 libxfixes3 python3-pil > /dev/null
+          wget -q https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz -O /tmp/blender.tar.xz
+          mkdir -p /tmp/blender
+          tar -xf /tmp/blender.tar.xz --strip-components=1 -C /tmp/blender
+          rm /tmp/blender.tar.xz
+          /tmp/blender/blender --version
+
+      - name: Render 8 Keyframe PNGs
+        run: |
+          mkdir -p out/keyframes
+          /tmp/blender/blender -b -P "${{ inputs.script }}" -- \
+            --out out/keyframes \
+            --engine cycles_cpu \
+            --res "${{ inputs.res }}" \
+            --samples "${{ inputs.samples }}" \
+            --keyframes
+
+      - name: Build 4x2 Contact Sheet
+        run: |
+          python3 - <<'PY'
+          import glob, os
+          from PIL import Image, ImageDraw
+          files = sorted(glob.glob("out/keyframes/*.png"))
+          assert files, "No keyframes rendered!"
+          imgs = [Image.open(f) for f in files]
+          w, h = imgs[0].size
+          cols = 4
+          rows = (len(imgs) + cols - 1) // cols
+          sheet = Image.new("RGB", (w * cols, h * rows), (18, 18, 22))
+          draw = ImageDraw.Draw(sheet)
+          for i, (im, f) in enumerate(zip(imgs, files)):
+              r, c = divmod(i, cols)
+              sheet.paste(im, (c * w, r * h))
+              draw.rectangle([c * w, r * h, c * w + w, r * h + 38], fill=(16, 16, 20))
+              draw.text((c * w + 12, r * h + 10), os.path.basename(f), fill=(255, 220, 80))
+          sheet.save("out/keyframes/contact_sheet_4x2.jpg", quality=92)
+          print(f"Contact sheet built from {len(files)} keyframes!")
+          PY
+
+      - name: Upload Keyframe Contact Sheet & PNGs
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-keyframes-${{ github.run_number }}
+          path: out/keyframes/
+          retention-days: 14
