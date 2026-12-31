@@ -225,7 +225,7 @@ export function stage(f: number): Stage {
       fx.engineRunning = 1;
       fx.smokeMode = 'steam';
       fx.gaugeOk = 1;
-      fx.chalkX = 1;
+      fx.chalkX = 0; // hide chalk X during bill reveal so card stays razor-clean!
       fx.pikoTool = 'carry';
       fx.pikoPos = [2.9, 0, -0.55];
       fx.billMode = f >= fBill - 8 ? 'total' : 'none';
@@ -255,7 +255,7 @@ export function stage(f: number): Stage {
       fx.engineRunning = 1;
       fx.smokeMode = 'steam';
       fx.gaugeOk = 1;
-      fx.chalkX = 1;
+      fx.chalkX = 0; // hide chalk X during bill reveal so card stays razor-clean!
       fx.pikoTool = 'carry';
       fx.pikoPos = [2.9, 0, -0.55];
       fx.billMode = f >= fLine2 - 4 ? 'line2' : f >= fLine1 - 4 ? 'line1' : 'total';

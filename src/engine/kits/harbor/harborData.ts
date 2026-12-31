@@ -16,10 +16,10 @@ export const SHIP_BRIDGE: V3 = [-9.5, 4.2, -7.2];
 export const ENGINE_CENTER: V3 = [1.5, 1.45, -5.2];
 export const PIPE_TAP_POS: V3 = [1.5, 1.38, -3.72]; // Front brass pipe facing camera — crisp white chalk X + gentle tap!
 export const PIER_BOSS_SPOT: V3 = [7.6, 1.2, 0.3];
-export const BILL_ANCHOR: V3 = [4.5, 2.75, -1.65];   // High clean space between characters — zero face occlusion!
-export const LOSS_BADGE_POS: V3 = [7.6, 3.05, -0.8];
-export const HOOK_BADGE_POS: V3 = [3.65, 2.35, -0.7];
-export const BOSS_CAR_POS: V3 = [12.8, 0, 3.6];
+export const BILL_ANCHOR: V3 = [4.55, 2.42, -0.75];   // Clean high center between Piko & Boss — HUGE & readable, zero face occlusion!
+export const LOSS_BADGE_POS: V3 = [6.35, 2.55, -0.25];
+export const HOOK_BADGE_POS: V3 = [1.85, 2.38, -1.25];
+export const BOSS_CAR_POS: V3 = [14.2, 0, 4.2];
 export const LIGHTHOUSE_POS: V3 = [-22.0, 0, -28.0];
 
 export function harborSolids(): Box[] {
@@ -28,9 +28,9 @@ export function harborSolids(): Box[] {
     [-2.4, 5.4, 0, 3.4, -7.2, -4.4, 'engine_housing'],
     // Ship bridge tower (far west on ship)
     [-12.5, -6.5, 0, 6.2, -10.5, -4.8, 'ship_bridge'],
-    // Stacked colorful containers along far back of pier (well clear of all walking paths!)
-    [-16.0, -9.0, 0, 5.2, 6.8, 9.8, 'containers_west'],
-    [9.0, 16.5, 0, 2.8, 6.8, 9.8, 'containers_east'],
+    // Stacked colorful containers far back behind the pier (well clear of all walking paths & wide camera!)
+    [-16.5, -9.5, 0, 5.2, 10.5, 13.5, 'containers_west'],
+    [10.5, 18.0, 0, 2.8, 10.5, 13.5, 'containers_east'],
     // Boss's red sports car parked cleanly on the east pier
     [BOSS_CAR_POS[0] - 1.9, BOSS_CAR_POS[0] + 1.9, 0, 1.35, BOSS_CAR_POS[2] - 0.9, BOSS_CAR_POS[2] + 0.9, 'boss_car'],
   ];

@@ -210,26 +210,26 @@ function paintBillCard(lang: 'hi' | 'en', mode: 'total' | 'line1' | 'line2') {
       g.fillText(lang === 'hi' ? '1 SECOND KAAM!' : '1 SECOND WORK!', w / 2, 342);
     } else {
       g.textAlign = 'left';
-      // Line 1
-      g.fillStyle = '#1e293b'; g.font = `900 34px ${FONT}`;
-      g.fillText(lang === 'hi' ? '1. Hathora Maarna:' : '1. Hammer Tap:', 54, 175);
-      g.textAlign = 'right'; g.fillStyle = '#15803d'; g.font = `900 46px ${FONT}`;
-      g.fillText('$1', w - 58, 175);
+      // Line 1 (BIG mobile-readable text!)
+      g.fillStyle = '#0f172a'; g.font = `900 40px ${FONT}`;
+      g.fillText(lang === 'hi' ? '1. Hathora Maarna:' : '1. Hammer Tap:', 46, 175);
+      g.textAlign = 'right'; g.fillStyle = '#15803d'; g.font = `900 54px ${FONT}`;
+      g.fillText('$1', w - 48, 175);
 
       if (mode === 'line2') {
         // Line 2
-        g.textAlign = 'left'; g.fillStyle = '#1e293b'; g.font = `900 32px ${FONT}`;
-        g.fillText(lang === 'hi' ? '2. Kahan Maarna Hai:' : '2. Knowing WHERE:', 54, 255);
-        g.textAlign = 'right'; g.fillStyle = '#b91c1c'; g.font = `900 46px ${FONT}`;
-        g.fillText('$9,999', w - 58, 255);
+        g.textAlign = 'left'; g.fillStyle = '#0f172a'; g.font = `900 38px ${FONT}`;
+        g.fillText(lang === 'hi' ? '2. Kahan Maarna Hai:' : '2. Knowing WHERE:', 46, 255);
+        g.textAlign = 'right'; g.fillStyle = '#b91c1c'; g.font = `900 54px ${FONT}`;
+        g.fillText('$9,999', w - 48, 255);
 
         // Divider + Total
-        g.strokeStyle = INK; g.lineWidth = 5;
-        g.beginPath(); g.moveTo(52, 304); g.lineTo(w - 52, 304); g.stroke();
-        g.textAlign = 'left'; g.fillStyle = '#0f172a'; g.font = `900 38px ${FONT}`;
-        g.fillText('TOTAL:', 54, 355);
-        g.textAlign = 'right'; g.fillStyle = '#15803d'; g.font = `900 50px ${FONT}`;
-        g.fillText('$10,000', w - 58, 355);
+        g.strokeStyle = INK; g.lineWidth = 6;
+        g.beginPath(); g.moveTo(46, 304); g.lineTo(w - 46, 304); g.stroke();
+        g.textAlign = 'left'; g.fillStyle = '#0f172a'; g.font = `900 44px ${FONT}`;
+        g.fillText('TOTAL:', 46, 355);
+        g.textAlign = 'right'; g.fillStyle = '#15803d'; g.font = `900 56px ${FONT}`;
+        g.fillText('$10,000', w - 48, 355);
       }
       g.textAlign = 'center';
     }
@@ -462,8 +462,8 @@ export const HarborWorld: React.FC<{tod: Tod; fx: HarborFx; f: number}> = ({fx, 
         <ToonMat color="#596b7c" map={deckTex} />
       </mesh>
 
-      {/* Overhead "HARBOR DOCK #7" Archway Sign (HIGH at y = 4.6 so ZERO face occlusion!) */}
-      <group position={[11.2, 0, 2.0]}>
+      {/* Overhead "HARBOR DOCK #7" Archway Sign (moved far east so it NEVER blocks characters or bill!) */}
+      <group position={[14.2, 0, 2.8]}>
         <InkBox pos={[-3.4, 2.5, 0]} size={[0.32, 5.0, 0.32]} color="#1e3a5f" ink={0.03} />
         <InkBox pos={[3.4, 2.5, 0]} size={[0.32, 5.0, 0.32]} color="#1e3a5f" ink={0.03} />
         <InkBox pos={[0, 5.0, 0]} size={[7.2, 0.35, 0.4]} color="#1e3a5f" ink={0.03} />
@@ -474,8 +474,8 @@ export const HarborWorld: React.FC<{tod: Tod; fx: HarborFx; f: number}> = ({fx, 
       </group>
 
       {/* Giant Yellow Harbor Gantry Cranes in Background */}
-      {[-15.5, 16.5].map((gx, i) => (
-        <group key={`crane_${i}`} position={[gx, 0, 5.8]}>
+      {[-15.5, 18.5].map((gx, i) => (
+        <group key={`crane_${i}`} position={[gx, 0, 9.5]}>
           <InkBox pos={[-1.4, 4.2, 0]} size={[0.48, 8.4, 0.48]} color="#eab308" ink={0.04} />
           <InkBox pos={[1.4, 4.2, 0]} size={[0.48, 8.4, 0.48]} color="#eab308" ink={0.04} />
           <InkBox pos={[0, 8.4, -2.5]} size={[3.6, 0.58, 12.5]} color="#facc15" ink={0.05} />
@@ -483,12 +483,12 @@ export const HarborWorld: React.FC<{tod: Tod; fx: HarborFx; f: number}> = ({fx, 
         </group>
       ))}
 
-      {/* Stacked Colorful Shipping Containers behind the Pier (z = +7.5..+9.5) */}
-      <InkBox pos={[-12.5, 1.3, 8.2]} size={[5.8, 2.6, 2.6]} color="#2563eb" ink={0.05} />
-      <InkBox pos={[-12.5, 3.9, 8.2]} size={[5.8, 2.6, 2.6]} color="#dc2626" ink={0.05} />
-      <InkBox pos={[-5.2, 1.3, 8.6]} size={[5.8, 2.6, 2.6]} color="#16a34a" ink={0.05} />
-      <InkBox pos={[12.5, 1.3, 8.2]} size={[5.8, 2.6, 2.6]} color="#ea580c" ink={0.05} />
-      <InkBox pos={[12.5, 3.9, 8.2]} size={[5.8, 2.6, 2.6]} color="#0284c7" ink={0.05} />
+      {/* Stacked Colorful Shipping Containers far back behind the Pier (z = +11..+12, completely clear of camera!) */}
+      <InkBox pos={[-13.0, 1.3, 11.4]} size={[5.8, 2.6, 2.6]} color="#2563eb" ink={0.05} />
+      <InkBox pos={[-13.0, 3.9, 11.4]} size={[5.8, 2.6, 2.6]} color="#dc2626" ink={0.05} />
+      <InkBox pos={[-5.2, 1.3, 11.8]} size={[5.8, 2.6, 2.6]} color="#16a34a" ink={0.05} />
+      <InkBox pos={[14.0, 1.3, 11.4]} size={[5.8, 2.6, 2.6]} color="#ea580c" ink={0.05} />
+      <InkBox pos={[14.0, 3.9, 11.4]} size={[5.8, 2.6, 2.6]} color="#0284c7" ink={0.05} />
 
       {/* Boss's Red Sports Car parked cleanly on the east pier */}
       <group position={[BOSS_CAR_POS[0], 0, BOSS_CAR_POS[2]]} rotation={[0, -0.18, 0]}>
@@ -575,15 +575,15 @@ export const HarborWorld: React.FC<{tod: Tod; fx: HarborFx; f: number}> = ({fx, 
           </mesh>
         </group>
 
-        {/* Funnel Smoke Puffs (Thick Black -> Boom -> Clean White Steam!) */}
+        {/* Funnel Smoke Puffs (Thick Charcoal Black -> Clean White Steam, fog=false so NEVER tinted blue!) */}
         {fx.smokeMode !== 'none' && smokePuffs.map((i) => {
           const cycle = ((f * 0.028 + i / smokePuffs.length) % 1);
           const puffScale = 0.7 + cycle * 2.1;
-          const col = fx.smokeMode === 'steam' ? '#f1f5f9' : '#1f2937';
+          const col = fx.smokeMode === 'steam' ? '#ffffff' : '#18181f';
           return (
             <mesh key={`sm_${i}`} position={[-11.8 + cycle * 3.8 + Math.sin(f * 0.08 + i) * 0.4, 9.2 + cycle * 5.8, -9.8]}>
               <sphereGeometry args={[puffScale, 10, 10]} />
-              <meshBasicMaterial color={col} transparent opacity={(1 - cycle) * 0.85} />
+              <meshBasicMaterial color={col} transparent opacity={(1 - cycle * 0.7) * 0.92} fog={false} />
             </mesh>
           );
         })}
@@ -627,33 +627,33 @@ export const HarborProps: React.FC<{fx: HarborFx; f: number}> = ({fx, f}) => {
         </group>
       )}
 
-      {/* Cartoon *BOOM!* Starburst when Roko & Danny smash the engine */}
+      {/* Cartoon *BOOM!* Starburst (raised cleanly above Roko & Danny's heads!) */}
       {fx.boomProg > 0.01 && (
-        <group position={[ENGINE_CENTER[0], 2.55, -2.85]}>
-          <mesh scale={pop(fx.boomProg) * 2.35}>
-            <planeGeometry args={[2.3, 2.3]} />
-            <meshBasicMaterial map={boomTex} transparent depthWrite={false} />
+        <group position={[ENGINE_CENTER[0], 3.05, -2.85]}>
+          <mesh scale={pop(fx.boomProg) * 1.75}>
+            <planeGeometry args={[2.2, 2.2]} />
+            <meshBasicMaterial map={boomTex} transparent depthWrite={false} fog={false} />
           </mesh>
           {[0, 1, 2, 3, 4, 5].map((i) => {
             const ang = (i / 6) * Math.PI * 2 + 0.3;
-            const d = 0.6 + fx.boomProg * 2.4;
+            const d = 0.55 + fx.boomProg * 2.0;
             return (
               <mesh key={`bs_${i}`} position={[Math.cos(ang) * d, Math.sin(ang) * d, 0.1]}>
-                <sphereGeometry args={[0.48 * (1 - fx.boomProg * 0.4), 8, 8]} />
-                <meshBasicMaterial color="#1f2937" transparent opacity={1 - fx.boomProg * 0.6} />
+                <sphereGeometry args={[0.42 * (1 - fx.boomProg * 0.4), 8, 8]} />
+                <meshBasicMaterial color="#18181f" transparent opacity={0.92 * (1 - fx.boomProg * 0.55)} fog={false} />
               </mesh>
             );
           })}
         </group>
       )}
 
-      {/* Engine Black Smoke Plume (local above engine before Piko fixes it!) */}
+      {/* Engine Black Smoke Plume (true charcoal black with fog=false — zero blue tint!) */}
       {fx.smokeMode === 'black' && [0, 1, 2, 3].map((i) => {
-        const cyc = (f * 0.045 + i * 0.25) % 1;
+        const cyc = (f * 0.042 + i * 0.25) % 1;
         return (
-          <mesh key={`engsm_${i}`} position={[ENGINE_CENTER[0] + Math.sin(f * 0.1 + i) * 0.55, 2.7 + cyc * 3.1, ENGINE_CENTER[2] + 0.4]}>
-            <sphereGeometry args={[0.45 + cyc * 0.85, 8, 8]} />
-            <meshBasicMaterial color="#1f2937" transparent opacity={(1 - cyc) * 0.8} />
+          <mesh key={`engsm_${i}`} position={[ENGINE_CENTER[0] + Math.sin(f * 0.1 + i) * 0.5, 2.75 + cyc * 2.8, ENGINE_CENTER[2] + 0.4]}>
+            <sphereGeometry args={[0.44 + cyc * 0.78, 10, 10]} />
+            <meshBasicMaterial color="#18181f" transparent opacity={0.92 * (1 - cyc * 0.65)} fog={false} />
           </mesh>
         );
       })}
