@@ -50,6 +50,7 @@ Whenever writing a script for any new episode:
 - `03_pizza` ($0 Empty Pizza Boxes): Hook = `Hairan karne wala` | Story = `Funny / Loophole` (Restaurant)
 - `04_airport_en` (300 Free VIP Meals): Hook = `Hairan karne wala` | Story = `Hairat / Loophole` (Airport)
 - `06_painting` ($4 Painting -> $2.42M): Hook = `Hairan karne wala` | Story = `Hairat / Discovery` (Flea Market + Home + Auction)
+- `07_train_hi / 07_train_en` (Broken Bridge & Speeding Train): Hook = `Beech se shuru` | Story = `Suspense + Emotional` (Open 3D Storm Canyon, Iron Bridge, Train & Mountain Station)
 
 ## Cloud Rendering Only
 - Final rendering ALWAYS happens on GitHub Actions (`.github/workflows/render.yml`, `shards=10` for Full HD), never locally on the laptop.
