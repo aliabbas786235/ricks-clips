@@ -22,9 +22,9 @@ export const TAKES: Take[] = [
     name: 'hook',
     why: 'In medias res drone rush: track-level tension -> broken bridge reveal -> Piko holding fire alone!',
     keys: [
-      K(R.hook, 'piko', 'MS', -24, 10, 42, {push: 1.07}),
+      K(R.hook, 'piko', 'FS', -20, 10, 44, {push: 1.05}),
       K(t('hook', 'bridge') - 0.1, 'prop:bridgeCenter', 'WS', 20, 22, 46, {move: 'whip', lead: 0.14, dur: 0.28, blur: 10, smooth: 2}),
-      K(t('hook', 'Piko') - 0.1, 'piko', 'MCU', -14, 6, 38, {move: 'dolly', lead: 0.16, dur: 0.6, push: 1.05}),
+      K(t('hook', 'Piko') - 0.1, 'piko', 'MS', -14, 6, 40, {move: 'dolly', lead: 0.16, dur: 0.6, push: 1.04}),
     ],
   },
   {
@@ -42,7 +42,7 @@ export const TAKES: Take[] = [
     keys: [
       K(R.horn, 'prop:tunnelMouth', 'WS', 24, 14, 44, {push: 1.05}),
       K(t('horn', '200') - 0.1, 'prop:trainCoaches', 'WS', 18, 16, 46, {move: 'dolly', lead: 0.16, dur: 0.7, push: 1.04}),
-      K(t('horn', 'Roko,') - 0.12, ['piko', 'roko'], 'FS', -12, 8, 40, {move: 'whip', lead: 0.14, dur: 0.28, blur: 10, smooth: 2, push: 1.04}),
+      K(t('horn', 'Roko,') - 0.12, ['piko', 'roko'], 'WS', -10, 8, 42, {move: 'whip', lead: 0.14, dur: 0.28, blur: 10, smooth: 2, push: 1.04}),
       K(t('horn', 'crazy,') - 0.1, 'roko', 'MCU', -18, 6, 36, {move: 'dolly', lead: 0.14, dur: 0.55, push: 1.05}),
     ],
   },
@@ -79,7 +79,7 @@ export const TAKES: Take[] = [
     why: 'Hopeful dawn hero drone orbit showing Piko, Danny & Roko beside the train stopped 2 feet from the broken bridge!',
     keys: [
       K(R.ending, ['piko', 'danny', 'roko'], 'FS', -16, 12, 42, {push: 1.05}),
-      K(t('ending', 'Be') - 0.1, ['piko', 'prop:cliffStopGap'], 'WS', 20, 22, 44, {move: 'arc', lead: 0.18, dur: 1.0, push: 1.04}),
+      K(t('ending', 'Be') - 0.1, ['piko', 'danny', 'roko', 'prop:cliffStopGap'], 'WS', 16, 20, 46, {move: 'arc', lead: 0.18, dur: 1.0, push: 1.04}),
     ],
   },
 ];

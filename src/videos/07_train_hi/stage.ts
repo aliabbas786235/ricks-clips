@@ -60,7 +60,7 @@ export function stage(f: number): Stage {
       fx.trainX = tx;
       fx.headlight = 1;
       fx.rain = 0.85;
-      fx.firePos = [PIKO_STAND_X + 0.68, 1.55, 0.45];
+      fx.firePos = [PIKO_STAND_X + 0.48, 1.32, 0.55];
       fx.fireOn = 1;
       break;
     }
@@ -148,7 +148,7 @@ export function stage(f: number): Stage {
       fx.headlight = 0.6;
       fx.rain = 0.9;
       fx.wind = f >= fWind - 8 && f < fEnd ? 1.0 : 0.25;
-      fx.lanternPos = [px + 0.68, 1.28, pz + 0.28];
+      fx.lanternPos = [px + 0.46, 1.18, pz + 0.48];
       fx.lanternOn = !blownOut;
       break;
     }
@@ -180,7 +180,7 @@ export function stage(f: number): Stage {
       fx.trainX = tx;
       fx.headlight = 1;
       fx.rain = 0.85;
-      fx.firePos = [PIKO_STAND_X + 0.72, 1.62, 0.35];
+      fx.firePos = [PIKO_STAND_X + 0.48, 1.38, 0.55];
       fx.fireOn = fireAlpha;
       fx.show20SecTag = f >= f20s - 4 && f < fMatch + 4 ? k01(f, f20s - 4, f20s + 6) : 0;
       break;
@@ -237,20 +237,20 @@ export function stage(f: number): Stage {
       const fS = w('ending', 'Us');
       const fQ = w('ending', 'Agar');
 
-      PIKO([1.05, 0, 2.25], [
+      PIKO([0.65, 0, 2.55], [
         [fS, 'cheer', 'happy'],
         [fQ, 'wave', 'grin'],
       ], {gaze: 'cam'});
 
-      DANNY([-0.75, 0, 2.25], [
+      DANNY([-1.05, 0, 2.55], [
         [fS, 'proud', 'happy'],
         [fQ, 'cheer', 'grin'],
-      ], {gaze: [1.05, 1.3, 2.25]});
+      ], {gaze: [0.65, 1.3, 2.55]});
 
-      ROKO([2.85, 0, 2.45], [
+      ROKO([2.35, 0, 2.65], [
         [fS, 'shrug', 'surprised'],
         [fS + 25, 'cheer', 'happy'],
-      ], {gaze: [1.05, 1.3, 2.25]});
+      ], {gaze: [0.65, 1.3, 2.55]});
 
       fx.skyMode = 'dawn';
       fx.bridgeBreak = 1;

@@ -243,10 +243,10 @@ export const CanyonWorld: React.FC<{tod: Tod; fx: CanyonFx; f: number}> = ({fx, 
   const horizonCol = fx.skyMode === 'dark' ? '#10182b' : fx.skyMode === 'dawn' ? '#c97a5b' : '#2c466e';
 
   const trees: [number, number, number, number][] = useMemo(() => [
-    [-22, 0, -6.5, 1.3], [-17, 0, -7.2, 1.5], [-11, 0, -6.2, 1.2], [-6.5, 0, -5.8, 1.4],
-    [-20, 0, 5.8, 1.35], [-13.5, 0, 6.2, 1.25], [-7.8, 0, 5.4, 1.15],
-    [14.2, 0, 5.5, 1.3], [19.8, 0, 5.8, 1.45], [23.2, 0, -5.5, 1.4], [11.5, 0, -6.5, 1.25],
-    [-27, 4.2, -5.0, 1.6], [-24, 4.5, 4.8, 1.5],
+    [-21, 0, -7.8, 1.3], [-16, 0, -8.2, 1.45], [-11, 0, -7.2, 1.2], [-6.5, 0, -6.8, 1.35],
+    [-19, 0, 8.2, 1.3], [-12.5, 0, 7.6, 1.25], [-7.2, 0, 6.8, 1.15],
+    [14.2, 0, 6.8, 1.3], [19.8, 0, 6.8, 1.4], [23.2, 0, -6.5, 1.4], [11.5, 0, -7.2, 1.25],
+    [-29.5, 10.4, -3.5, 1.35], [-28.5, 10.4, 3.8, 1.25],
   ], []);
 
   return (
@@ -302,11 +302,11 @@ export const CanyonWorld: React.FC<{tod: Tod; fx: CanyonFx; f: number}> = ({fx, 
         <planeGeometry args={[14, 36]} />
         <meshBasicMaterial map={riverTex} />
       </mesh>
-      {/* Animated foaming flood wave ridges */}
-      {[0, 1, 2, 3, 4].map((wi) => (
-        <mesh key={wi} position={[2 + wi * 2.1, RIVER_Y + 0.18 + Math.sin(f * 0.25 + wi) * 0.14, ((f * 0.18 + wi * 4) % 18) - 9]}>
-          <boxGeometry args={[1.4, 0.28, 2.2]} />
-          <meshBasicMaterial color="#bfefff" transparent opacity={0.62} />
+      {/* Smooth foaming flood wave ridges */}
+      {[0, 1, 2].map((wi) => (
+        <mesh key={wi} position={[2.8 + wi * 3.1, RIVER_Y + 0.12, ((f * 0.08 + wi * 7) % 21) - 10]}>
+          <boxGeometry args={[1.6, 0.16, 2.8]} />
+          <meshBasicMaterial color="#bfefff" transparent opacity={0.48} />
         </mesh>
       ))}
 
@@ -502,25 +502,25 @@ export const CanyonProps: React.FC<{fx: CanyonFx; f: number}> = ({fx, f}) => {
           </React.Fragment>
         ))}
 
-        {/* Blinding Headlight Lamp + Massive Conical Volumetric Beam! */}
+        {/* Sleek Headlight Beam (never washes out Piko's crisp white face!) */}
         <mesh position={[-0.12, 2.42, 0]}>
-          <sphereGeometry args={[0.32, 12, 12]} />
+          <sphereGeometry args={[0.30, 12, 12]} />
           <meshBasicMaterial color="#fff9d6" />
         </mesh>
         {fx.headlight > 0.05 && (
-          <group position={[0.1, 2.35, 0]}>
-            <mesh position={[6.5, -0.35, 0]} rotation={[0, 0, Math.PI / 2 - 0.04]}>
-              <coneGeometry args={[3.4, 13.0, 18, 1, true]} />
+          <group position={[0.1, 2.30, 0]}>
+            <mesh position={[5.2, -0.55, 0]} rotation={[0, 0, Math.PI / 2 - 0.08]}>
+              <coneGeometry args={[2.0, 10.2, 18, 1, true]} />
               <meshBasicMaterial
-                color="#fff2b8"
+                color="#fff0a6"
                 transparent
-                opacity={0.28 * fx.headlight}
+                opacity={0.14 * fx.headlight}
                 blending={THREE.AdditiveBlending}
                 depthWrite={false}
                 side={THREE.DoubleSide}
               />
             </mesh>
-            <pointLight position={[2.2, 1.2, 0]} color="#fff0b0" intensity={12 * fx.headlight} distance={18} decay={1.4} />
+            <pointLight position={[2.2, 1.0, 0]} color="#fff0b0" intensity={7 * fx.headlight} distance={14} decay={1.6} />
           </group>
         )}
 
@@ -648,7 +648,7 @@ export const CanyonProps: React.FC<{fx: CanyonFx; f: number}> = ({fx, f}) => {
         </group>
       )}
 
-      {/* 6) URGENT "20 SEC LEFT!" & "2 FEET!" FLOATING MARKERS (Zero face occlusion!) */}
+      {/* 6) URGENT "20 SEC LEFT!" & "2 FEET!" FLOATING MARKERS (High above truss, zero clipping!) */}
       {(fx.show20SecTag || 0) > 0.02 && (
         <mesh position={[-12.5, 4.3, 0]} scale={pop(fx.show20SecTag || 0)}>
           <planeGeometry args={[2.8, 0.92]} />
@@ -656,8 +656,8 @@ export const CanyonProps: React.FC<{fx: CanyonFx; f: number}> = ({fx, f}) => {
         </mesh>
       )}
       {(fx.showStopGapTag || 0) > 0.02 && (
-        <mesh position={[CLIFF_STOP_GAP[0] + 0.15, 2.35, 0.2]} scale={pop(fx.showStopGapTag || 0)}>
-          <planeGeometry args={[2.2, 0.8]} />
+        <mesh position={[CLIFF_STOP_GAP[0] - 0.45, 3.65, 0.9]} scale={pop(fx.showStopGapTag || 0)}>
+          <planeGeometry args={[2.65, 0.92]} />
           <meshBasicMaterial map={tagGap} side={THREE.DoubleSide} />
         </mesh>
       )}
